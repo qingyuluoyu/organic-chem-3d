@@ -1,0 +1,107 @@
+// 锚点：可以是单个原子 ID，也可以是两个原子 ID 组成的数组（代表两原子间的化学键中点）
+export type AnchorPoint = string | [string, string];
+
+export interface AtomDef {
+  id: string;
+  element:
+    | 'C'
+    | 'H'
+    | 'O'
+    | 'N'
+    | 'F'
+    | 'Cl'
+    | 'Br'
+    | 'I'
+    | 'B'
+    | 'S'
+    | 'P'
+    | 'Zn'
+    | 'Mg'
+    | 'Hg'
+    | 'Mn'
+    | 'Na'
+    | 'Fe'
+    | 'Li'
+    | 'Cu';
+  label?: string;
+  color?: string;
+  radius?: number;
+}
+
+export interface Keyframe {
+  t: number; // 0 到 1 之间的归一化时间点
+  stageName: string; // 如 "反应物靠近" | "五配位过渡态 (TS)" | "产物（构型翻转）"
+  description: string;
+  energy: number; // 对应势能面高度 (0~100)
+  positions: Record<string, [number, number, number]>; // 每个原子 id 的 3D 坐标
+  bonds: Array<{
+    from: string;
+    to: string;
+    order: 1 | 2 | 3;
+    style: 'solid' | 'dashed';
+    opacity: number;
+  }>;
+  arrows?: Array<{
+    from: AnchorPoint; // 支持从原子或化学键中点出发
+    to: AnchorPoint;   // 支持指向原子或新键中点
+    type: 'double' | 'fishhook'; // 双电子弯箭头 / 单电子鱼钩箭头
+    activeRange: [number, number]; // 在哪个 t 区间发光流动
+    curveHeight?: number;          // 可选：自定义 3D 贝塞尔曲线拱起高度
+    arcNormal?: [number, number, number]; // 可选：强制指定弯箭头拱起法线方向（如 [0, 1, 0] 向上拱起）
+  }>;
+  orbitals?: Array<{
+    atomId: string;
+    type: 'p' | 'sp3' | 'sp2' | 'pi';
+    axis: [number, number, number];
+    invertPhase?: boolean; // 控制 +/- 波函数相位颜色是否翻转
+    scale?: number;        // 控制轨道在反应过程中的大小渐变
+    opacity: number;
+  }>;
+  measurements?: Array<{
+    type: 'distance' | 'angle';
+    atomIds: string[]; // distance 传 2 个，angle 传 3 个
+    label?: string;    // 如 "C-Br 键长" | "H-C-H 键角"
+    activeRange?: [number, number]; // 可选：仅在指定 t 区间显示该测量标注
+    labelOffset?: [number, number, number]; // 可选：微调 3D 标注标签偏移量防重叠
+  }>;
+}
+
+export interface ReactionVariant {
+  id: string;
+  conditionLabel: string; // 如 "无过氧化物（亲电加成）" | "有过氧化物（自由基加成）"
+  equation?: string;      // 可选：当前条件分支专属方程式
+  equationNote?: string;  // 可选：当前条件分支专属中文物质名称转化对照
+  atoms?: AtomDef[];      // 可选：双条件路径拥有不同试剂原子时独立配置原子列表
+  keyframes: Keyframe[];
+}
+
+export interface ReactionData {
+  id: string;
+  chapter: number;
+  textbookSection: string; // 如 "第8章 8.4节"
+  title: string;
+  equation: string;        // 如 "CH3Br + OH- -> CH3OH + Br-"
+  equationNote?: string;   // 如 "溴甲烷 + 氢氧根 ──▶ 甲醇（构型翻转） + 溴负离子"
+  mechanismType: string;
+  atoms: AtomDef[];
+  cameraDistance?: number;        // 可选：针对大分子体系自定义默认相机距离
+  cameraTargetY?: number;         // 可选：自定义默认相机注视中心高度 Y
+  keyframes?: Keyframe[];         // 单路径反应直接用这个
+  variants?: ReactionVariant[];   // 支持条件切换的双路径反应使用这个
+}
+
+// 教材目录节点定义（支持已完成反应与 Coming Soon 标记）
+export interface CatalogReactionItem {
+  id: string;
+  title: string;
+  textbookSection: string;
+  mechanismType: string;
+  available: boolean;
+}
+
+export interface ChapterNode {
+  chapter: number;
+  title: string;
+  subtitle: string;
+  items: CatalogReactionItem[];
+}
