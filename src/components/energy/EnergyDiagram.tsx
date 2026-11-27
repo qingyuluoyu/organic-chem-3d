@@ -115,7 +115,7 @@ export const EnergyDiagram: React.FC<EnergyDiagramProps> = ({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full h-auto cursor-crosshair select-none touch-none rounded-lg bg-slate-950/75 border border-slate-800/80"
+        className="block w-full short-landscape:w-auto short-landscape:mx-auto h-auto short-landscape:h-36 cursor-crosshair select-none touch-none rounded-lg bg-slate-950/75 border border-slate-800/80"
         onPointerDown={handlePointer}
         onPointerMove={handlePointer}
       >

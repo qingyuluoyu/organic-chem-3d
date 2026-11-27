@@ -6,6 +6,9 @@ export default {
   ],
   theme: {
     extend: {
+      screens: {
+        'short-landscape': { raw: '(max-width: 1023px) and (max-height: 500px)' },
+      },
       colors: {
         lab: {
           bg: '#070b14',

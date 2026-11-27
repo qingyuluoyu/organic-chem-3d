@@ -32,14 +32,14 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   const activeEquationNote = equationNoteOverride ?? reaction.equationNote;
   return (
     <aside
-      className={`fixed inset-y-0 right-0 z-50 w-[min(24rem,92vw)] lg:static lg:z-auto lg:w-96 shrink-0 min-w-0 h-full bg-[#0b1120] border-l border-slate-800/80 flex flex-col overflow-x-hidden overflow-y-hidden transition-transform duration-300 ease-out ${
+      className={`fixed inset-y-0 right-0 z-50 w-[min(24rem,92vw)] pr-[env(safe-area-inset-right)] lg:pr-0 lg:static lg:z-auto lg:w-96 shrink-0 min-w-0 h-full bg-[#0b1120] border-l border-slate-800/80 flex flex-col overflow-x-hidden overflow-y-hidden transition-transform duration-300 ease-out ${
         isOpen
           ? 'translate-x-0 pointer-events-auto shadow-2xl shadow-black/80'
           : 'translate-x-[100%] pointer-events-none'
       } lg:translate-x-0 lg:pointer-events-auto lg:shadow-none`}
     >
       {/* 窄屏抽屉顶部关闭栏（桌面端隐藏） */}
-      <div className="lg:hidden shrink-0 px-4 py-2.5 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between">
+      <div className="lg:hidden shrink-0 px-4 py-2.5 short-landscape:py-1.5 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between">
         <span className="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-rose-400" />
           <span>反应机理与势能面解析</span>
@@ -56,8 +56,10 @@ export const RightPanel: React.FC<RightPanelProps> = ({
         )}
       </div>
 
-      {/* 上半区：教材小节、总反应方程式、当前关键帧机理要点与实时参数 */}
-      <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 space-y-4">
+      {/* 主体内容容器：桌面/竖屏上下分区，矮屏横屏合并为一体顺滑滚动列表 */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden short-landscape:overflow-y-auto short-landscape:overscroll-contain">
+        {/* 上半区：教材小节、总反应方程式、当前关键帧机理要点与实时参数 */}
+        <div className="flex-1 short-landscape:flex-none min-w-0 overflow-y-auto short-landscape:overflow-visible overflow-x-hidden p-4 short-landscape:p-3 space-y-4 short-landscape:space-y-3">
         {/* 课本小节与机理标签 */}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -140,28 +142,29 @@ export const RightPanel: React.FC<RightPanelProps> = ({
         )}
       </div>
 
-      {/* 下半区：实时联动势能面曲线图 */}
-      <div className="min-w-0 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-800/80 bg-[#080d19]">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 min-w-0">
-            <Activity className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            <span className="truncate">势能面曲线 (Potential Energy Surface)</span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-sky-300 shrink-0">
-            <Gauge className="w-3 h-3" />
-            E = {snapshot.energy.toFixed(1)}
-          </span>
-        </div>
+        {/* 下半区：实时联动势能面曲线图 */}
+        <div className="shrink-0 min-w-0 px-4 short-landscape:px-3 pt-3.5 short-landscape:pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] short-landscape:pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-800/80 bg-[#080d19]">
+          <div className="flex items-center justify-between gap-2 mb-2 short-landscape:mb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 min-w-0">
+              <Activity className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="truncate">势能面曲线 (Potential Energy Surface)</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-sky-300 shrink-0">
+              <Gauge className="w-3 h-3" />
+              E = {snapshot.energy.toFixed(1)}
+            </span>
+          </div>
 
-        <EnergyDiagram
-          keyframes={keyframes}
-          progress={snapshot.t}
-          currentEnergy={snapshot.energy}
-          onSeek={onSeek}
-        />
-        <p className="mt-1.5 text-[10px] text-slate-500 text-center break-words whitespace-normal">
-          提示：可直接点击或在势能曲线上拖动以定位过渡态与中间体构象
-        </p>
+          <EnergyDiagram
+            keyframes={keyframes}
+            progress={snapshot.t}
+            currentEnergy={snapshot.energy}
+            onSeek={onSeek}
+          />
+          <p className="mt-1.5 short-landscape:mt-1 text-[10px] text-slate-500 text-center break-words whitespace-normal">
+            提示：可直接点击或在势能曲线上拖动以定位过渡态与中间体构象
+          </p>
+        </div>
       </div>
     </aside>
   );

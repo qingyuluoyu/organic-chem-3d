@@ -167,8 +167,8 @@ export const App: React.FC = () => {
 
       {/* 中间区域（窄屏顶部导航 + 主 3D 交互舞台 + 底部播放控制栏） */}
       <div className="flex-1 flex flex-col min-w-0 h-full relative">
-        {/* 窄屏 (< 1024px) 顶部紧凑抽屉切换栏：左「目录」、中单行截断标题、右「机理/能量」 */}
-        <header className="lg:hidden shrink-0 min-h-[2.75rem] px-2.5 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#0b1120]/95 border-b border-slate-800/90 backdrop-blur-md flex items-center justify-between gap-2 z-30 select-none">
+        {/* 窄屏 (< 1024px) 顶部紧凑抽屉切换栏：左「目录」、中单行截断标题、右「机理/能量」，避开横屏左右灵动岛安全区 */}
+        <header className="lg:hidden shrink-0 min-h-[2.75rem] short-landscape:min-h-[2.25rem] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] py-1.5 short-landscape:py-1 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#0b1120]/95 border-b border-slate-800/90 backdrop-blur-md flex items-center justify-between gap-2 z-30 select-none">
           <button
             type="button"
             onClick={() => {
@@ -211,8 +211,8 @@ export const App: React.FC = () => {
 
         {/* 2. 中间主画布（3D 交互舞台）：严格限制在 z-10 层叠上下文以内，防止 3D 标签穿透 z-40/z-50 */}
         <main className="flex-1 relative z-10 isolate min-h-0 overflow-hidden">
-          {/* 顶部悬浮工具栏与 Variants 条件切换器 */}
-          <div className="absolute top-2.5 left-2.5 right-2.5 lg:top-3.5 lg:left-4 lg:right-4 z-10 flex flex-wrap items-center justify-between gap-1.5 lg:gap-2 pointer-events-none">
+          {/* 顶部悬浮工具栏与 Variants 条件切换器（左右适配横屏灵动岛安全区） */}
+          <div className="absolute top-2.5 short-landscape:top-1.5 left-0 right-0 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:top-3.5 lg:pl-4 lg:pr-4 z-10 flex flex-wrap items-center justify-between gap-1.5 lg:gap-2 pointer-events-none">
             {/* 左侧：快捷图层开关（375px 窄屏自动紧凑短标签单行排布，桌面端完整展示） */}
             <div className="max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 lg:gap-1.5 p-1 lg:p-1.5 rounded-xl bg-slate-950/80 border border-slate-800/90 backdrop-blur-md shadow-xl pointer-events-auto">
               <ToggleChip
@@ -316,8 +316,8 @@ export const App: React.FC = () => {
             horizontalCameraCount={horizontalCameraCount}
           />
 
-          {/* 底部悬浮栏：左侧原子配色与电子符号图例 + 右侧操作微提示 */}
-          <div className="absolute bottom-2 left-2.5 right-2.5 lg:bottom-3 lg:left-4 lg:right-4 z-10 flex items-end justify-between gap-2 lg:gap-3 pointer-events-none">
+          {/* 底部悬浮栏：左侧原子配色与电子符号图例 + 右侧操作微提示（矮屏横屏自动隐藏释放画布高度） */}
+          <div className="short-landscape:hidden absolute bottom-2 left-0 right-0 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:bottom-3 lg:pl-4 lg:pr-4 z-10 flex items-end justify-between gap-2 lg:gap-3 pointer-events-none">
             <div className="flex flex-wrap items-center gap-x-2 lg:gap-x-2.5 gap-y-1 px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-xl bg-slate-950/80 border border-slate-800/80 backdrop-blur-md text-[10px] lg:text-[11px] text-slate-300 max-w-full lg:max-w-[72%]">
               {presentElements.map((el) => {
                 const vis = ELEMENT_VISUALS[el];

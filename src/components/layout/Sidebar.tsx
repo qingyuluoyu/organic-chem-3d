@@ -72,14 +72,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 w-[min(20rem,86vw)] lg:static lg:z-auto lg:w-80 shrink-0 h-full bg-[#0b1120] border-r border-slate-800/80 flex flex-col select-none transition-transform duration-300 ease-out ${
+      className={`fixed inset-y-0 left-0 z-50 w-[min(20rem,86vw)] pl-[env(safe-area-inset-left)] lg:pl-0 lg:static lg:z-auto lg:w-80 shrink-0 h-full bg-[#0b1120] border-r border-slate-800/80 flex flex-col select-none transition-transform duration-300 ease-out ${
         isOpen
           ? 'translate-x-0 pointer-events-auto shadow-2xl shadow-black/80'
           : 'translate-x-[-100%] pointer-events-none'
       } lg:translate-x-0 lg:pointer-events-auto lg:shadow-none`}
     >
       {/* 实验室品牌头部 */}
-      <div className="p-4 border-b border-slate-800/80 bg-gradient-to-br from-slate-900/90 via-[#0b1120] to-sky-950/20">
+      <div className="p-4 short-landscape:p-2.5 border-b border-slate-800/80 bg-gradient-to-br from-slate-900/90 via-[#0b1120] to-sky-950/20">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 shrink-0 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shadow-[0_0_15px_rgba(56,189,248,0.2)]">

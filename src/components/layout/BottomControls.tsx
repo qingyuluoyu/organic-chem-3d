@@ -80,14 +80,14 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
   };
 
   return (
-    <footer className="shrink-0 bg-[#0b1120] border-t border-slate-800/90 px-3 sm:px-5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2 select-none z-20 min-w-0">
+    <footer className="shrink-0 bg-[#0b1120] border-t border-slate-800/90 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(1.25rem,env(safe-area-inset-right))] pt-2.5 short-landscape:pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] short-landscape:pb-[max(0.375rem,env(safe-area-inset-bottom))] flex flex-col gap-2 short-landscape:gap-0 select-none z-20 min-w-0">
       {/* 第一行：播放按钮、倍速切换、时间轴滑块 */}
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onTogglePlay}
-            className="w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.5)] transition-all"
+            className="w-9 h-9 short-landscape:w-8 short-landscape:h-8 rounded-full bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.5)] transition-all"
             title={isPlaying ? '暂停 (Space)' : '播放 (Space)'}
           >
             {isPlaying ? (
@@ -171,8 +171,8 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
         </div>
       </div>
 
-      {/* 第二行：主里程碑快速跳转按钮组 */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0">
+      {/* 第二行：主里程碑快速跳转按钮组（矮屏横屏自动隐藏，仅保留核心播放控制行） */}
+      <div className="short-landscape:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0">
         <span className="hidden sm:inline text-[11px] text-slate-500 font-medium shrink-0">
           关键帧跳转：
         </span>

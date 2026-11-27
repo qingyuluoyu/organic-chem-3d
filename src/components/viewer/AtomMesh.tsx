@@ -35,7 +35,7 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position }) => {
           zIndexRange={[8, 0]}
           style={{ pointerEvents: 'none' }}
         >
-          <div className="px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-700/70 text-[10px] font-mono text-slate-200 whitespace-nowrap shadow-sm">
+          <div className="px-1.5 py-0.5 short-landscape:leading-tight rounded bg-slate-900/80 border border-slate-700/70 text-[10px] font-mono text-slate-200 whitespace-nowrap shadow-sm">
             {atom.label}
           </div>
         </Html>
