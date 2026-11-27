@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Grid, TrackballControls } from '@react-three/drei';
 import type { TrackballControls as TrackballControlsImpl } from 'three-stdlib';
@@ -9,6 +10,10 @@ import { BondMesh } from './BondMesh';
 import { OrbitalMesh } from './OrbitalMesh';
 import { CurvedArrow3D } from './CurvedArrow3D';
 import { MeasurementOverlay } from './MeasurementOverlay';
+
+export interface ReactionPlayerHandle {
+  exportTransparentPNG: (filename: string) => Promise<boolean>;
+}
 
 interface ReactionPlayerProps {
   reaction: ReactionData;
@@ -68,7 +73,78 @@ const CameraController: React.FC<{
   );
 };
 
-export const ReactionPlayer: React.FC<ReactionPlayerProps> = ({
+/**
+ * R3F 内部场景透明背景 PNG 导出桥接器
+ * 使用 try ... finally 严格保护并还原 scene.background、fog、clearAlpha 与参考网格状态
+ */
+const SceneExportBridge: React.FC<{
+  exportFnRef: React.MutableRefObject<((filename: string) => Promise<boolean>) | null>;
+  gridGroupRef: React.RefObject<THREE.Group>;
+}> = ({ exportFnRef, gridGroupRef }) => {
+  const { gl, scene, camera } = useThree();
+
+  useEffect(() => {
+    exportFnRef.current = (filename: string) =>
+      new Promise<boolean>((resolve) => {
+        const prevBackground = scene.background;
+        const prevFog = scene.fog;
+        const prevClearColor = gl.getClearColor(new THREE.Color());
+        const prevClearAlpha = gl.getClearAlpha();
+        const prevGridVisible = gridGroupRef.current ? gridGroupRef.current.visible : true;
+
+        try {
+          // 1. 临时清空背景与雾效、隐藏底部网格辅助线，将画布清除为全透明
+          scene.background = null;
+          scene.fog = null;
+          if (gridGroupRef.current) {
+            gridGroupRef.current.visible = false;
+          }
+          gl.setClearColor(0x000000, 0);
+          gl.clear();
+
+          // 2. 同步刷新当前帧
+          gl.render(scene, camera);
+
+          // 3. 捕获透明位图并触发下载（toBlob 调用瞬间已同步抓取帧缓冲）
+          gl.domElement.toBlob((blob) => {
+            if (!blob) {
+              resolve(false);
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+            resolve(true);
+          }, 'image/png');
+        } catch {
+          resolve(false);
+        } finally {
+          // 4. 立即恢复原有的 scene.background、clearAlpha 与网格状态并重绘，避免画面闪烁
+          scene.background = prevBackground;
+          scene.fog = prevFog;
+          if (gridGroupRef.current) {
+            gridGroupRef.current.visible = prevGridVisible;
+          }
+          gl.setClearColor(prevClearColor, prevClearAlpha);
+          gl.render(scene, camera);
+        }
+      });
+
+    return () => {
+      exportFnRef.current = null;
+    };
+  }, [gl, scene, camera, exportFnRef, gridGroupRef]);
+
+  return null;
+};
+
+export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerProps>(({
   reaction,
   atoms,
   snapshot,
@@ -77,10 +153,24 @@ export const ReactionPlayer: React.FC<ReactionPlayerProps> = ({
   showMeasurements,
   resetCameraCount,
   horizontalCameraCount,
-}) => {
+}, ref) => {
   const activeAtoms = atoms ?? reaction.atoms;
   const defaultDist = reaction.cameraDistance ?? 8.4;
   const targetY = reaction.cameraTargetY ?? 0.25;
+
+  const gridGroupRef = useRef<THREE.Group>(null);
+  const exportFnRef = useRef<((filename: string) => Promise<boolean>) | null>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      exportTransparentPNG: async (filename: string) => {
+        if (!exportFnRef.current) return false;
+        return exportFnRef.current(filename);
+      },
+    }),
+    []
+  );
 
   return (
     <div className="w-full h-full relative z-0 isolate touch-none">
@@ -89,10 +179,12 @@ export const ReactionPlayer: React.FC<ReactionPlayerProps> = ({
         style={{ touchAction: 'none' }}
         shadows
         camera={{ position: [0, targetY + 1.6, defaultDist], fov: 42, near: 0.1, far: 100 }}
-        gl={{ antialias: true, alpha: false }}
+        gl={{ alpha: true, antialias: true }}
       >
         <color attach="background" args={['#060a13']} />
         <fog attach="fog" args={['#060a13', 16, 34]} />
+
+        <SceneExportBridge exportFnRef={exportFnRef} gridGroupRef={gridGroupRef} />
 
         {/* 实验室专业多光源配置 */}
         <ambientLight intensity={0.68} />
@@ -108,19 +200,21 @@ export const ReactionPlayer: React.FC<ReactionPlayerProps> = ({
           targetY={targetY}
         />
 
-        {/* 底部全息坐标网格底座 */}
-        <Grid
-          position={[0, -2.55, 0]}
-          args={[18, 18]}
-          cellSize={0.6}
-          cellThickness={0.5}
-          cellColor="#152238"
-          sectionSize={3}
-          sectionThickness={1}
-          sectionColor="#1e3a5f"
-          fadeDistance={16}
-          fadeStrength={1.2}
-        />
+        {/* 底部全息坐标网格底座（截图时自动隐藏） */}
+        <group ref={gridGroupRef}>
+          <Grid
+            position={[0, -2.55, 0]}
+            args={[18, 18]}
+            cellSize={0.6}
+            cellThickness={0.5}
+            cellColor="#152238"
+            sectionSize={3}
+            sectionThickness={1}
+            sectionColor="#1e3a5f"
+            fadeDistance={16}
+            fadeStrength={1.2}
+          />
+        </group>
 
         {/* 1. 渲染所有原子 */}
         <group>
@@ -166,4 +260,6 @@ export const ReactionPlayer: React.FC<ReactionPlayerProps> = ({
       </Canvas>
     </div>
   );
-};
+});
+
+ReactionPlayer.displayName = 'ReactionPlayer';

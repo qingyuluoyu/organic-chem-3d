@@ -1,10 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRightLeft,
+  BookMarked,
   BookOpen,
+  CheckCircle2,
   Crosshair,
   GitBranch,
+  ImageDown,
+  Maximize2,
+  Minimize2,
   Orbit,
   Ruler,
   Sparkles,
@@ -14,7 +19,7 @@ import { interpolateReactionFrame } from './utils/interpolation';
 import { Sidebar } from './components/layout/Sidebar';
 import { RightPanel } from './components/layout/RightPanel';
 import { BottomControls } from './components/layout/BottomControls';
-import { ReactionPlayer } from './components/viewer/ReactionPlayer';
+import { ReactionPlayer, ReactionPlayerHandle } from './components/viewer/ReactionPlayer';
 import { ELEMENT_VISUALS } from './utils/elements';
 
 export const App: React.FC = () => {
@@ -35,6 +40,16 @@ export const App: React.FC = () => {
   // 窄屏 (< 1024px) 左右滑出抽屉状态，进入页面默认收起
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState<boolean>(false);
   const [isRightDrawerOpen, setIsRightDrawerOpen] = useState<boolean>(false);
+
+  // 课堂纯净演示模式状态 & 进入前抽屉状态快照 & 导出提示 Toast
+  const [isPresentationMode, setIsPresentationMode] = useState<boolean>(false);
+  const prevDrawerStateRef = useRef<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
+  const playerRef = useRef<ReactionPlayerHandle>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const reaction = REACTION_MAP[selectedReactionId] ?? REACTION_MAP[DEFAULT_REACTION_ID];
 
@@ -106,20 +121,99 @@ export const App: React.FC = () => {
     });
   }, [progress]);
 
-  // 支持键盘空格键播放/暂停与 Esc 关闭移动端抽屉
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // 一键导出透明背景高清 PNG（适配教学 PPT 课件素材）
+  const handleExportPNG = useCallback(async () => {
+    const safeTitle = reaction.title
+      .replace(/[\\/:*?"<>|\s]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    const pct = Math.round(progress * 100);
+    const filename = `${safeTitle || 'organic_reaction'}-t${pct}%.png`;
+    const ok = await playerRef.current?.exportTransparentPNG(filename);
+    if (ok) {
+      showToast('已导出纯 3D 透明背景 PNG（不含悬浮文字标注），可直接拖入 PPT 使用');
+    }
+  }, [reaction.title, progress, showToast]);
+
+  // 进入课堂纯净演示模式（平滑尝试浏览器全屏，兼容 iPhone/iPad 无边框降级）
+  const handleEnterPresentation = useCallback(async () => {
+    prevDrawerStateRef.current = {
+      left: isLeftDrawerOpen,
+      right: isRightDrawerOpen,
+    };
+    setIsLeftDrawerOpen(false);
+    setIsRightDrawerOpen(false);
+    setIsPresentationMode(true);
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch {
+      // iOS Safari 等不支持 Fullscreen API 的环境自动保持纯净无边框视图
+    }
+  }, [isLeftDrawerOpen, isRightDrawerOpen]);
+
+  // 退出课堂纯净演示模式并恢复先前桌面三栏或移动端抽屉状态
+  const handleExitPresentation = useCallback(() => {
+    setIsPresentationMode(false);
+    setIsLeftDrawerOpen(prevDrawerStateRef.current.left);
+    setIsRightDrawerOpen(prevDrawerStateRef.current.right);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
+  // 监听浏览器 fullscreenchange，当按系统 Esc 或浏览器退出全屏时自动同步退出纯净模式
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsPresentationMode((wasPresenting) => {
+          if (wasPresenting) {
+            setIsLeftDrawerOpen(prevDrawerStateRef.current.left);
+            setIsRightDrawerOpen(prevDrawerStateRef.current.right);
+          }
+          return false;
+        });
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  // 支持键盘空格键播放/暂停与 Esc 退出纯净演示模式或关闭移动端抽屉
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' && e.target === document.body) {
         e.preventDefault();
         handleTogglePlay();
       } else if (e.code === 'Escape') {
-        setIsLeftDrawerOpen(false);
-        setIsRightDrawerOpen(false);
+        if (isPresentationMode) {
+          handleExitPresentation();
+        } else {
+          setIsLeftDrawerOpen(false);
+          setIsRightDrawerOpen(false);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleTogglePlay]);
+  }, [handleTogglePlay, isPresentationMode, handleExitPresentation]);
 
   const handleSelectReaction = useCallback((id: string) => {
     setSelectedReactionId(id);
@@ -141,7 +235,7 @@ export const App: React.FC = () => {
     return Array.from(set);
   }, [activeAtoms, snapshot.positions]);
 
-  const hasOpenDrawer = isLeftDrawerOpen || isRightDrawerOpen;
+  const hasOpenDrawer = !isPresentationMode && (isLeftDrawerOpen || isRightDrawerOpen);
 
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex bg-[#070b14] text-slate-100 relative">
@@ -157,62 +251,112 @@ export const App: React.FC = () => {
         }`}
       />
 
-      {/* 1. 左侧边栏：王积涛《有机化学》目录树（桌面常驻，窄屏 z-50 滑出抽屉） */}
+      {/* 1. 左侧边栏：王积涛《有机化学》目录树（桌面常驻，窄屏 z-50 滑出抽屉，演示模式自动收起） */}
       <Sidebar
         selectedReactionId={selectedReactionId}
         onSelectReaction={handleSelectReaction}
         isOpen={isLeftDrawerOpen}
         onClose={() => setIsLeftDrawerOpen(false)}
+        isPresentationMode={isPresentationMode}
       />
 
-      {/* 中间区域（窄屏顶部导航 + 主 3D 交互舞台 + 底部播放控制栏） */}
+      {/* 中间区域（顶部工具栏 + 主 3D 交互舞台 + 底部播放控制栏） */}
       <div className="flex-1 flex flex-col min-w-0 h-full relative">
-        {/* 窄屏 (< 1024px) 顶部紧凑抽屉切换栏：左「目录」、中单行截断标题、右「机理/能量」，避开横屏左右灵动岛安全区 */}
-        <header className="lg:hidden shrink-0 min-h-[2.75rem] short-landscape:min-h-[2.25rem] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] py-1.5 short-landscape:py-1 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#0b1120]/95 border-b border-slate-800/90 backdrop-blur-md flex items-center justify-between gap-2 z-30 select-none">
-          <button
-            type="button"
-            onClick={() => {
-              setIsRightDrawerOpen(false);
-              setIsLeftDrawerOpen((v) => !v);
-            }}
-            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              isLeftDrawerOpen
-                ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
-                : 'bg-slate-900/90 text-slate-200 border-slate-700/80 active:bg-slate-800'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5 text-sky-400" />
-            <span>目录</span>
-          </button>
+        {/* 顶部工具栏（演示模式下隐藏）：桌面端与窄屏共用，右侧提供「导出 PPT 图」与「演示模式」入口 */}
+        {!isPresentationMode && (
+          <header className="shrink-0 min-h-[2.75rem] short-landscape:min-h-[2.25rem] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:px-4 py-1.5 short-landscape:py-1 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#0b1120]/95 border-b border-slate-800/90 backdrop-blur-md flex items-center justify-between gap-1.5 sm:gap-2.5 z-30 select-none">
+            {/* 左侧：窄屏显示「目录」开关，桌面宽屏显示当前教材章节徽标与反应标题 */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsRightDrawerOpen(false);
+                setIsLeftDrawerOpen((v) => !v);
+              }}
+              className={`lg:hidden shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                isLeftDrawerOpen
+                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                  : 'bg-slate-900/90 text-slate-200 border-slate-700/80 active:bg-slate-800'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>目录</span>
+            </button>
 
-          <h1
-            className="flex-1 min-w-0 text-center text-xs sm:text-sm font-semibold text-slate-100 truncate px-1"
-            title={reaction.title}
-          >
-            {reaction.title}
-          </h1>
+            <div className="hidden lg:flex items-center gap-2.5 min-w-0 flex-1">
+              <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                <BookMarked className="w-3 h-3 shrink-0" />
+                <span>{reaction.textbookSection}</span>
+              </span>
+              <h1
+                className="min-w-0 text-sm font-semibold text-slate-100 truncate"
+                title={reaction.title}
+              >
+                {reaction.title}
+              </h1>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setIsLeftDrawerOpen(false);
-              setIsRightDrawerOpen((v) => !v);
-            }}
-            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              isRightDrawerOpen
-                ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
-                : 'bg-slate-900/90 text-slate-200 border-slate-700/80 active:bg-slate-800'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5 text-rose-400" />
-            <span>机理/能量</span>
-          </button>
-        </header>
+            {/* 中间：窄屏单行省略号截断显示当前反应标题 */}
+            <h1
+              className="lg:hidden flex-1 min-w-0 text-center text-xs sm:text-sm font-semibold text-slate-100 truncate px-0.5"
+              title={reaction.title}
+            >
+              {reaction.title}
+            </h1>
+
+            {/* 右侧工具栏按钮组：「导出 PPT 图」+「演示模式」+ 窄屏「机理/能量」 */}
+            <div className="shrink-0 flex items-center gap-1 sm:gap-1.5">
+              <button
+                type="button"
+                onClick={handleExportPNG}
+                title="导出当前视角纯 3D 透明背景高清 PNG（可直接拖入 PPT 课件）"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-emerald-200 border border-emerald-500/35 transition-all"
+              >
+                <ImageDown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="sm:hidden">PPT图</span>
+                <span className="hidden sm:inline">导出 PPT 图</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleEnterPresentation}
+                title="隐藏两侧面板进入全屏课堂投屏纯净演示模式"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 text-indigo-200 border border-indigo-400/40 transition-all"
+              >
+                <Maximize2 className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+                <span className="sm:hidden">演示</span>
+                <span className="hidden sm:inline">演示模式</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLeftDrawerOpen(false);
+                  setIsRightDrawerOpen((v) => !v);
+                }}
+                className={`lg:hidden inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border transition-colors ${
+                  isRightDrawerOpen
+                    ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                    : 'bg-slate-900/90 text-slate-200 border-slate-700/80 active:bg-slate-800'
+                }`}
+              >
+                <Activity className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                <span className="sm:hidden">机理</span>
+                <span className="hidden sm:inline">机理/能量</span>
+              </button>
+            </div>
+          </header>
+        )}
 
         {/* 2. 中间主画布（3D 交互舞台）：严格限制在 z-10 层叠上下文以内，防止 3D 标签穿透 z-40/z-50 */}
         <main className="flex-1 relative z-10 isolate min-h-0 overflow-hidden">
-          {/* 顶部悬浮工具栏与 Variants 条件切换器（左右适配横屏灵动岛安全区） */}
-          <div className="absolute top-2.5 short-landscape:top-1.5 left-0 right-0 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:top-3.5 lg:pl-4 lg:pr-4 z-10 flex flex-wrap items-center justify-between gap-1.5 lg:gap-2 pointer-events-none">
+          {/* 顶部悬浮工具栏与 Variants 条件切换器（演示模式下自动避开顶部安全区与右上角退出胶囊） */}
+          <div
+            className={`absolute left-0 right-0 pl-[max(0.75rem,env(safe-area-inset-left))] z-10 flex flex-wrap items-center gap-1.5 lg:gap-2 pointer-events-none ${
+              isPresentationMode
+                ? 'top-[max(0.75rem,env(safe-area-inset-top))] pr-36 sm:pr-44 justify-start'
+                : 'top-2.5 short-landscape:top-1.5 pr-[max(0.75rem,env(safe-area-inset-right))] lg:top-3.5 lg:pl-4 lg:pr-4 justify-between'
+            }`}
+          >
             {/* 左侧：快捷图层开关（375px 窄屏自动紧凑短标签单行排布，桌面端完整展示） */}
             <div className="max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 lg:gap-1.5 p-1 lg:p-1.5 rounded-xl bg-slate-950/80 border border-slate-800/90 backdrop-blur-md shadow-xl pointer-events-auto">
               <ToggleChip
@@ -304,8 +448,21 @@ export const App: React.FC = () => {
             )}
           </div>
 
+          {/* 课堂纯净演示模式右上角半透明悬浮退出胶囊按钮（避开刘海/灵动岛安全区） */}
+          {isPresentationMode && (
+            <button
+              type="button"
+              onClick={handleExitPresentation}
+              className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/75 hover:bg-slate-900/90 active:scale-95 border border-slate-700/80 backdrop-blur-md text-xs font-medium text-slate-200 hover:text-white shadow-xl transition-all"
+            >
+              <Minimize2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span>退出演示 (Esc)</span>
+            </button>
+          )}
+
           {/* 通用 3D 反应播放器核心画布 */}
           <ReactionPlayer
+            ref={playerRef}
             reaction={reaction}
             atoms={activeAtoms}
             snapshot={snapshot}
@@ -379,7 +536,7 @@ export const App: React.FC = () => {
         />
       </div>
 
-      {/* 3. 右侧机理与同步势能面面板（桌面常驻，窄屏 z-50 滑出抽屉） */}
+      {/* 3. 右侧机理与同步势能面面板（桌面常驻，窄屏 z-50 滑出抽屉，演示模式自动收起并保留实体宽度） */}
       <RightPanel
         reaction={reaction}
         keyframes={activeKeyframes}
@@ -390,7 +547,20 @@ export const App: React.FC = () => {
         onSeek={handleSeek}
         isOpen={isRightDrawerOpen}
         onClose={() => setIsRightDrawerOpen(false)}
+        isPresentationMode={isPresentationMode}
       />
+
+      {/* 底部轻量 Toast 提示（导出透明 PNG 成功提示） */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 short-landscape:bottom-14 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] px-3.5 py-2 rounded-xl bg-slate-950/95 border border-emerald-500/45 shadow-[0_8px_30px_rgba(16,185,129,0.25)] backdrop-blur-md flex items-center gap-2 text-xs text-emerald-100 pointer-events-none"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span className="leading-snug">{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 };

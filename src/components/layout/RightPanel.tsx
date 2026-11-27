@@ -15,6 +15,7 @@ interface RightPanelProps {
   onSeek: (t: number) => void;
   isOpen?: boolean;
   onClose?: () => void;
+  isPresentationMode?: boolean;
 }
 
 export const RightPanel: React.FC<RightPanelProps> = ({
@@ -27,16 +28,21 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   onSeek,
   isOpen = false,
   onClose,
+  isPresentationMode = false,
 }) => {
   const activeEquation = equationOverride ?? reaction.equation;
   const activeEquationNote = equationNoteOverride ?? reaction.equationNote;
   return (
     <aside
-      className={`fixed inset-y-0 right-0 z-50 w-[min(24rem,92vw)] pr-[env(safe-area-inset-right)] lg:pr-0 lg:static lg:z-auto lg:w-96 shrink-0 min-w-0 h-full bg-[#0b1120] border-l border-slate-800/80 flex flex-col overflow-x-hidden overflow-y-hidden transition-transform duration-300 ease-out ${
-        isOpen
-          ? 'translate-x-0 pointer-events-auto shadow-2xl shadow-black/80'
-          : 'translate-x-[100%] pointer-events-none'
-      } lg:translate-x-0 lg:pointer-events-auto lg:shadow-none`}
+      className={`fixed inset-y-0 right-0 z-50 w-[min(24rem,92vw)] pr-[env(safe-area-inset-right)] shrink-0 min-w-0 h-full bg-[#0b1120] border-l border-slate-800/80 flex flex-col overflow-x-hidden overflow-y-hidden transition-transform duration-300 ease-out ${
+        isPresentationMode
+          ? 'translate-x-[100%] pointer-events-none lg:w-96'
+          : `${
+              isOpen
+                ? 'translate-x-0 pointer-events-auto shadow-2xl shadow-black/80'
+                : 'translate-x-[100%] pointer-events-none'
+            } lg:pr-0 lg:static lg:z-auto lg:w-96 lg:translate-x-0 lg:pointer-events-auto lg:shadow-none`
+      }`}
     >
       {/* 窄屏抽屉顶部关闭栏（桌面端隐藏） */}
       <div className="lg:hidden shrink-0 px-4 py-2.5 short-landscape:py-1.5 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between">
