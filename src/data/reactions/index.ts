@@ -24,6 +24,11 @@ import { ch11CarbonylAddition } from './ch11_carbonylAddition';
 import { ch11ConjugateAddition } from './ch11_conjugateAddition';
 import { ch11AldolCondensation } from './ch11_aldolCondensation';
 import { ch12Esterification18O } from './ch12_esterification18O';
+import { ch14BetaKetoDecarboxylation } from './ch14_betaKetoDecarboxylation';
+import { ch15AcylSubstitution } from './ch15_acylSubstitution';
+import { ch15EsterPyrolysis } from './ch15_esterPyrolysis';
+import { ch16ClaisenCondensation } from './ch16_claisenCondensation';
+import { ch16MichaelAddition } from './ch16_michaelAddition';
 
 export const REACTION_MAP: Record<string, ReactionData> = {
   [ch1AcidBase.id]: ch1AcidBase,
@@ -51,6 +56,11 @@ export const REACTION_MAP: Record<string, ReactionData> = {
   [ch11ConjugateAddition.id]: ch11ConjugateAddition,
   [ch11AldolCondensation.id]: ch11AldolCondensation,
   [ch12Esterification18O.id]: ch12Esterification18O,
+  [ch14BetaKetoDecarboxylation.id]: ch14BetaKetoDecarboxylation,
+  [ch15AcylSubstitution.id]: ch15AcylSubstitution,
+  [ch15EsterPyrolysis.id]: ch15EsterPyrolysis,
+  [ch16ClaisenCondensation.id]: ch16ClaisenCondensation,
+  [ch16MichaelAddition.id]: ch16MichaelAddition,
 };
 
 export const DEFAULT_REACTION_ID = sn2Reaction.id;

@@ -85,6 +85,23 @@ export interface ReactionVariant {
   keyframes: Keyframe[];
 }
 
+// 反应机理标准分类枚举（对齐上下册全部章节与侧边栏「机理类型」聚合）
+export type MechanismType =
+  | '酸碱反应'
+  | '构象异构'
+  | '自由基反应'
+  | '周环/协同反应'
+  | '亲电加成'
+  | '亲电加成 / 自由基反应'
+  | '芳香亲电取代'
+  | '立体化学'
+  | '亲核取代与消除'
+  | '氧化还原反应'
+  | '重排反应'
+  | '羰基亲核加成'
+  | '亲核酰基取代'
+  | '碳负离子反应';
+
 export interface ReactionData {
   id: string;
   chapter: number;
@@ -92,7 +109,7 @@ export interface ReactionData {
   title: string;
   equation: string;        // 如 "CH3Br + OH- -> CH3OH + Br-"
   equationNote?: string;   // 如 "溴甲烷 + 氢氧根 ──▶ 甲醇（构型翻转） + 溴负离子"
-  mechanismType: string;
+  mechanismType: MechanismType;
   atoms: AtomDef[];
   cameraDistance?: number;        // 可选：针对大分子体系自定义默认相机距离
   cameraTargetY?: number;         // 可选：自定义默认相机注视中心高度 Y
@@ -106,7 +123,7 @@ export interface CatalogReactionItem {
   id: string;
   title: string;
   textbookSection: string;
-  mechanismType: string;
+  mechanismType: MechanismType;
   available: boolean;
 }
 

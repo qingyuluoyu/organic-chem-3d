@@ -141,12 +141,12 @@ const ATOMS: AtomDef[] = [
 
 export const ch12Esterification18O: ReactionData = {
   id: 'ext-esterification-18o',
-  chapter: 12,
-  textbookSection: '基础精选 · 同位素示踪',
+  chapter: 14,
+  textbookSection: '第14章 14.3节',
   title: '乙酸与乙醇酯化反应（¹⁸O 同位素示踪）',
   equation: 'CH₃COOH + CH₃CH₂¹⁸OH --(浓H₂SO₄, △)--> CH₃CO¹⁸OCH₂CH₃ + H₂O',
   equationNote: '乙酸 + ¹⁸O-标记乙醇 ──▶ ¹⁸O-乙酸乙酯（酸脱羟基、醇脱氢） + 普通水 H₂O',
-  mechanismType: '亲核加成-消除',
+  mechanismType: '亲核酰基取代',
   cameraDistance: 9.4,
   cameraTargetY: -0.2,
   atoms: ATOMS,

@@ -1,8 +1,8 @@
 import { ChapterNode } from '../types/reaction';
 
 /**
- * 王积涛《有机化学（第三版 上册）》全书 11 章完整交互目录树
- * 所有条目均已绑定独立严谨的 3D 动态剧本模型（100% available，零占位状态）
+ * 王积涛《有机化学（第三版）》上下册完整交互目录树（第 1～11 章 + 下册第 14～16 章）
+ * 所有 30 个条目均已绑定独立严谨的 3D 动态剧本模型（100% available，零占位状态）
  */
 export const TEXTBOOK_CHAPTERS: ChapterNode[] = [
   {
@@ -251,15 +251,64 @@ export const TEXTBOOK_CHAPTERS: ChapterNode[] = [
     ],
   },
   {
-    chapter: 12,
-    title: '跨册经典 · 羧酸与同位素示踪',
-    subtitle: '乙酸与乙醇酯化反应（¹⁸O 同位素示踪 · 酸脱羟基醇脱氢）',
+    chapter: 14,
+    title: '第十四章 羧酸',
+    subtitle: '¹⁸O 同位素示踪酯化机理、β-酮酸六元环状过渡态受热脱羧',
     items: [
       {
         id: 'ext-esterification-18o',
         title: '乙酸与乙醇酯化反应（¹⁸O 同位素示踪）',
-        textbookSection: '基础精选 · 同位素示踪',
-        mechanismType: '亲核加成-消除',
+        textbookSection: '第14章 14.3节',
+        mechanismType: '亲核酰基取代',
+        available: true,
+      },
+      {
+        id: 'ch14-beta-keto-decarboxylation',
+        title: 'β-酮酸加热脱羧反应（六元环状过渡态与互变异构）',
+        textbookSection: '第14章 14.3节',
+        mechanismType: '周环/协同反应',
+        available: true,
+      },
+    ],
+  },
+  {
+    chapter: 15,
+    title: '第十五章 羧酸衍生物',
+    subtitle: '亲核酰基取代加成-消除双峰势能面、酯顺式六元环热裂解',
+    items: [
+      {
+        id: 'ch15-acyl-substitution',
+        title: '羧酸衍生物亲核酰基取代（乙酰氯 + CH₃O⁻）',
+        textbookSection: '第15章 15.4节',
+        mechanismType: '亲核酰基取代',
+        available: true,
+      },
+      {
+        id: 'ch15-ester-pyrolysis',
+        title: '酯的热消去反应（乙酸乙酯顺式六元环裂解）',
+        textbookSection: '第15章 15.7节',
+        mechanismType: '周环/协同反应',
+        available: true,
+      },
+    ],
+  },
+  {
+    chapter: 16,
+    title: '第十六章 羧酸衍生物碳负离子反应',
+    subtitle: 'Claisen 酯缩合平衡驱动力、Michael 1,4-共轭亲核加成',
+    items: [
+      {
+        id: 'ch16-claisen-condensation',
+        title: 'Claisen 酯缩合反应（乙酸甲酯缩合与去质子驱动）',
+        textbookSection: '第16章 16.2节',
+        mechanismType: '碳负离子反应',
+        available: true,
+      },
+      {
+        id: 'ch16-michael-addition',
+        title: 'Michael 共轭加成（丙二酸二甲酯 + 丁烯酮）',
+        textbookSection: '第16章 16.4节',
+        mechanismType: '碳负离子反应',
         available: true,
       },
     ],
