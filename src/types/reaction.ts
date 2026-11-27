@@ -26,6 +26,16 @@ export interface AtomDef {
   label?: string;
   color?: string;
   radius?: number;
+  isotopeTag?: string;     // 可选：同位素示踪标记（如 '¹⁸O'）
+  highlightColor?: string; // 可选：自定义 3D 高亮材质颜色（如 '#f59e0b'）
+  showHalo?: boolean;      // 可选：是否在球体外围渲染 3D 半透明发光圆环（支持透明 PNG 导出识别）
+}
+
+export interface BasicTeachingInfo {
+  title: string;
+  ruleSummary: string;
+  bondHints: string;
+  simplifiedSteps: string[];
 }
 
 export interface Keyframe {
@@ -88,6 +98,7 @@ export interface ReactionData {
   cameraTargetY?: number;         // 可选：自定义默认相机注视中心高度 Y
   keyframes?: Keyframe[];         // 单路径反应直接用这个
   variants?: ReactionVariant[];   // 支持条件切换的双路径反应使用这个
+  basicTeaching?: BasicTeachingInfo; // 可选：基础精选模式专属通俗规律、断键提示与分步解说
 }
 
 // 教材目录节点定义（支持已完成反应与 Coming Soon 标记）

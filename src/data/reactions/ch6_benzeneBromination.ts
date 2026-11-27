@@ -67,6 +67,20 @@ export const ch6BenzeneBromination: ReactionData = {
   equation: 'C₆H₆ + Br₂ --(FeBr₃)--> C₆H₅Br + HBr',
   equationNote: '苯 + 溴单质 ──▶ σ-络合物中间体 ──▶ 溴苯（恢复芳香性） + 溴化氢',
   mechanismType: '芳香亲电取代',
+  basicTeaching: {
+    title: '苯的催化溴代反应（易取代、难加成、保苯环）',
+    ruleSummary:
+      '核心规律：「液溴铁粉作催化，苯环换氢保稳定」—— 苯环的大 π 共轭体系非常稳定（不是普通单双键交替），因此不与溴水加成，而是在 FeBr₃ 催化下与液溴发生取代：1 个 Br 换下苯环上的 1 个 H 生成溴苯和 HBr。',
+    bondHints:
+      '断键：断裂苯环上 1 根 C—H 键与液溴 Br—Br 键 ｜ 成键：形成苯环 C—Br 键与无机副产物 H—Br，完整保留苯环结构',
+    simplifiedSteps: [
+      '第 1 步（催化剂活化液溴）：加入催化剂 FeBr₃ 后，液溴 Br₂ 被极化活化，靠近稳定的平面正六边形苯环。',
+      '第 2 步（溴原子连上苯环碳）：活化的 Br₁ 进攻苯环右侧碳原子 C1，暂时打破苯环平面。',
+      '第 3 步（四面体过渡中间体）：右侧碳原子 C1 同时连着原有的 H₁ 和新上来的 Br₁，催化剂离子绕到下方准备接走 H₁。',
+      '第 4 步（脱去氢离子恢复苯环）：苯环强烈倾向恢复稳定的平面共轭结构，C1—H₁ 键断裂脱去 H⁺ 并与 Br⁻ 结合。',
+      '第 5 步（生成溴苯与 HBr）：苯环重新恢复完整平面结构，生成无色油状液体溴苯（C₆H₅Br）与白雾状气体 HBr！',
+    ],
+  },
   cameraDistance: 10.0,
   atoms: [
     { id: 'C1', element: 'C', label: 'C1' },

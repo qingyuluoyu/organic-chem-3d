@@ -16,12 +16,14 @@ import { ch6BirchReduction } from './ch6_birchReduction';
 import { ch6BenzeneBromination } from './ch6_benzeneBromination';
 import { ch7Chirality } from './ch7_chirality';
 import { sn2Reaction } from './sn2';
+import { ch9EthanolOxidation } from './ch9_ethanolOxidation';
 import { ch9PinacolRearrangement } from './ch9_pinacolRearrangement';
 import { ch10EpoxideRingOpening } from './ch10_epoxideRingOpening';
 import { ch10ClaisenRearrangement } from './ch10_claisenRearrangement';
 import { ch11CarbonylAddition } from './ch11_carbonylAddition';
 import { ch11ConjugateAddition } from './ch11_conjugateAddition';
 import { ch11AldolCondensation } from './ch11_aldolCondensation';
+import { ch12Esterification18O } from './ch12_esterification18O';
 
 export const REACTION_MAP: Record<string, ReactionData> = {
   [ch1AcidBase.id]: ch1AcidBase,
@@ -41,12 +43,14 @@ export const REACTION_MAP: Record<string, ReactionData> = {
   [ch6BenzeneBromination.id]: ch6BenzeneBromination,
   [ch7Chirality.id]: ch7Chirality,
   [sn2Reaction.id]: sn2Reaction,
+  [ch9EthanolOxidation.id]: ch9EthanolOxidation,
   [ch9PinacolRearrangement.id]: ch9PinacolRearrangement,
   [ch10EpoxideRingOpening.id]: ch10EpoxideRingOpening,
   [ch10ClaisenRearrangement.id]: ch10ClaisenRearrangement,
   [ch11CarbonylAddition.id]: ch11CarbonylAddition,
   [ch11ConjugateAddition.id]: ch11ConjugateAddition,
   [ch11AldolCondensation.id]: ch11AldolCondensation,
+  [ch12Esterification18O.id]: ch12Esterification18O,
 };
 
 export const DEFAULT_REACTION_ID = sn2Reaction.id;

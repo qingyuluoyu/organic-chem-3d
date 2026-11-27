@@ -14,6 +14,20 @@ export const alkeneHBrReaction: ReactionData = {
   equation: 'CH₃-CH=CH₂ + HBr → CH₃CHBrCH₃ (马氏) / CH₃CH₂CH₂Br (反马氏)',
   equationNote: '丙烯 + 溴化氢 ──▶ 2-溴丙烷（马氏产物） 或 1-溴丙烷（过氧化物反马氏产物）',
   mechanismType: '亲电加成 / 自由基反应',
+  basicTeaching: {
+    title: '丙烯与 HBr 亲电加成（马氏规则：氢加含氢多的碳）',
+    ruleSummary:
+      '核心规律：「不对称烯烃加成，氢加含氢多的碳（富者愈富）」—— 丙烯两端双键碳含氢数不同（端碳 CH₂ 含 2 个 H，中间碳 CH 含 1 个 H），常规条件下 H 优先加到端碳上，Br 加到中间碳上主产 2-溴丙烷。',
+    bondHints:
+      '断键：断裂 C=C 双键中的 1 根键与 H—Br 单键 ｜ 成键：端碳形成新 C—H 键，中间碳形成新 C—Br 键',
+    simplifiedSteps: [
+      '第 1 步（HBr 靠近双键）：丙烯分子含碳碳双键，HBr 分子靠近准备发生加成反应。',
+      '第 2 步（氢先加到端碳）：双键打开一根键，优先把 H 原子接到原本含氢较多的端碳 C1 上，H—Br 键随之断开。',
+      '第 3 步（形成中间碳正离子）：端碳变成 —CH₃，中间碳 C2 带正电等待溴离子连接。',
+      '第 4 步（溴离子连接中间碳）：带负电的 Br⁻ 迅速靠近并与中间碳 C2 配对成键。',
+      '第 5 步（马氏主产物生成）：加成完毕！生成符合“氢加氢多处”规律的主产物 2-溴丙烷（CH₃CHBrCH₃）。',
+    ],
+  },
   atoms: [
     { id: 'C1', element: 'C', label: 'C1 (端碳)' },
     { id: 'C2', element: 'C', label: 'C2 (仲碳)' },

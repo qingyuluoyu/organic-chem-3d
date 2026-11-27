@@ -183,8 +183,15 @@ export const TEXTBOOK_CHAPTERS: ChapterNode[] = [
   {
     chapter: 9,
     title: '第九章 醇和酚',
-    subtitle: '邻二醇酸催化脱水与频哪醇 1,2-迁移重排',
+    subtitle: '乙醇铜催化脱氢氧化、邻二醇酸催化脱水与频哪醇重排',
     items: [
+      {
+        id: 'ch9-ethanol-oxidation',
+        title: '乙醇催化氧化生成乙醛（脱去羟基 H 与 α-H）',
+        textbookSection: '第9章 9.4节',
+        mechanismType: '氧化还原反应',
+        available: true,
+      },
       {
         id: 'ch9-pinacol-rearrangement',
         title: '频哪醇（Pinacol）1,2-迁移重排',
@@ -243,4 +250,31 @@ export const TEXTBOOK_CHAPTERS: ChapterNode[] = [
       },
     ],
   },
+  {
+    chapter: 12,
+    title: '跨册经典 · 羧酸与同位素示踪',
+    subtitle: '乙酸与乙醇酯化反应（¹⁸O 同位素示踪 · 酸脱羟基醇脱氢）',
+    items: [
+      {
+        id: 'ext-esterification-18o',
+        title: '乙酸与乙醇酯化反应（¹⁸O 同位素示踪）',
+        textbookSection: '基础精选 · 同位素示踪',
+        mechanismType: '亲核加成-消除',
+        available: true,
+      },
+    ],
+  },
+];
+
+/**
+ * 「基础精选」教学筛选模式推荐排序列表
+ * 首项默认展示 ¹⁸O 同位素示踪酯化反应，涵盖酯化、催化氧化、自由基取代、亲电加成与芳环取代
+ */
+export const BASIC_CURATED_IDS: string[] = [
+  'ext-esterification-18o',
+  'ch9-ethanol-oxidation',
+  'ch2-radical-halogenation',
+  'ch4-alkene-halogenation',
+  'ch4-peroxide-effect',
+  'ch6-eas-benzene',
 ];

@@ -15,8 +15,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { DEFAULT_REACTION_ID, REACTION_MAP } from './data/reactions';
+import { BASIC_CURATED_IDS } from './data/catalog';
 import { interpolateReactionFrame } from './utils/interpolation';
-import { Sidebar } from './components/layout/Sidebar';
+import { Sidebar, SidebarViewMode } from './components/layout/Sidebar';
 import { RightPanel } from './components/layout/RightPanel';
 import { BottomControls } from './components/layout/BottomControls';
 import { ReactionPlayer, ReactionPlayerHandle } from './components/viewer/ReactionPlayer';
@@ -36,6 +37,9 @@ export const App: React.FC = () => {
   const [resetCameraCount, setResetCameraCount] = useState<number>(0);
   const [horizontalCameraCount, setHorizontalCameraCount] = useState<number>(0);
   const [isHorizontalView, setIsHorizontalView] = useState<boolean>(false);
+
+  // 左侧目录筛选模式：教材章节 / 机理类型 / 基础精选
+  const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('chapter');
 
   // 窄屏 (< 1024px) 左右滑出抽屉状态，进入页面默认收起
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState<boolean>(false);
@@ -221,6 +225,28 @@ export const App: React.FC = () => {
     setIsLeftDrawerOpen(false);
   }, []);
 
+  // 切换左侧目录模式：「基础精选」自动精简关闭轨道并确保选中精选反应；切回教材/机理自动恢复轨道显示
+  const handleChangeSidebarMode = useCallback(
+    (nextMode: SidebarViewMode) => {
+      setSidebarMode(nextMode);
+      if (nextMode === 'basic') {
+        setShowOrbitals(false);
+        const currentRxn = REACTION_MAP[selectedReactionId];
+        if (!currentRxn?.basicTeaching) {
+          const firstBasicId =
+            BASIC_CURATED_IDS.find((id) => Boolean(REACTION_MAP[id]?.basicTeaching)) ??
+            Object.values(REACTION_MAP).find((r) => Boolean(r.basicTeaching))?.id;
+          if (firstBasicId) {
+            setSelectedReactionId(firstBasicId);
+          }
+        }
+      } else {
+        setShowOrbitals(true);
+      }
+    },
+    [selectedReactionId]
+  );
+
   const handleSeek = useCallback((t: number) => {
     setIsPlaying(false);
     setProgress(Math.max(0, Math.min(1, t)));
@@ -233,6 +259,13 @@ export const App: React.FC = () => {
       activeAtoms.filter((a) => activeIds.has(a.id)).map((a) => a.element)
     );
     return Array.from(set);
+  }, [activeAtoms, snapshot.positions]);
+
+  // 当前反应中是否存在同位素示踪高亮原子（如 ¹⁸O）
+  const activeIsotopeTag = useMemo(() => {
+    const activeIds = new Set(Object.keys(snapshot.positions));
+    const found = activeAtoms.find((a) => activeIds.has(a.id) && Boolean(a.isotopeTag));
+    return found?.isotopeTag;
   }, [activeAtoms, snapshot.positions]);
 
   const hasOpenDrawer = !isPresentationMode && (isLeftDrawerOpen || isRightDrawerOpen);
@@ -255,6 +288,8 @@ export const App: React.FC = () => {
       <Sidebar
         selectedReactionId={selectedReactionId}
         onSelectReaction={handleSelectReaction}
+        viewMode={sidebarMode}
+        onChangeViewMode={handleChangeSidebarMode}
         isOpen={isLeftDrawerOpen}
         onClose={() => setIsLeftDrawerOpen(false)}
         isPresentationMode={isPresentationMode}
@@ -489,6 +524,15 @@ export const App: React.FC = () => {
                   </span>
                 );
               })}
+              {activeIsotopeTag && (
+                <>
+                  <span className="text-slate-700">|</span>
+                  <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-300/60" />
+                    {activeIsotopeTag} 示踪
+                  </span>
+                </>
+              )}
               {showOrbitals && (
                 <>
                   <span className="text-slate-700">|</span>
@@ -548,6 +592,7 @@ export const App: React.FC = () => {
         isOpen={isRightDrawerOpen}
         onClose={() => setIsRightDrawerOpen(false)}
         isPresentationMode={isPresentationMode}
+        isBasicMode={sidebarMode === 'basic'}
       />
 
       {/* 底部轻量 Toast 提示（导出透明 PNG 成功提示） */}
