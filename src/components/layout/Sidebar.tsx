@@ -8,6 +8,7 @@ import {
   Layers,
   Lock,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { TEXTBOOK_CHAPTERS } from '../../data/catalog';
 import { CatalogReactionItem } from '../../types/reaction';
@@ -15,11 +16,18 @@ import { CatalogReactionItem } from '../../types/reaction';
 interface SidebarProps {
   selectedReactionId: string;
   onSelectReaction: (id: string) => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 type ViewMode = 'chapter' | 'mechanism';
 
-export const Sidebar: React.FC<SidebarProps> = ({ selectedReactionId, onSelectReaction }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  selectedReactionId,
+  onSelectReaction,
+  isOpen = false,
+  onClose,
+}) => {
   const [viewMode, setViewMode] = useState<ViewMode>('chapter');
   // 默认展开全部 11 章完整目录树
   const [expandedChapters, setExpandedChapters] = useState<Record<number, boolean>>({
@@ -63,21 +71,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ selectedReactionId, onSelectRe
   }, []);
 
   return (
-    <aside className="w-80 shrink-0 h-full bg-[#0b1120] border-r border-slate-800/80 flex flex-col select-none">
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 w-[min(20rem,86vw)] lg:static lg:z-auto lg:w-80 shrink-0 h-full bg-[#0b1120] border-r border-slate-800/80 flex flex-col select-none transition-transform duration-300 ease-out ${
+        isOpen
+          ? 'translate-x-0 pointer-events-auto shadow-2xl shadow-black/80'
+          : 'translate-x-[-100%] pointer-events-none'
+      } lg:translate-x-0 lg:pointer-events-auto lg:shadow-none`}
+    >
       {/* 实验室品牌头部 */}
       <div className="p-4 border-b border-slate-800/80 bg-gradient-to-br from-slate-900/90 via-[#0b1120] to-sky-950/20">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shadow-[0_0_15px_rgba(56,189,248,0.2)]">
-            <Atom className="w-5 h-5 text-sky-400" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shadow-[0_0_15px_rgba(56,189,248,0.2)]">
+              <Atom className="w-5 h-5 text-sky-400" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-sm font-bold tracking-wide text-slate-100 truncate">
+                3D 有机化学反应实验室
+              </h1>
+              <p className="text-[11px] text-sky-400/80 font-medium truncate">
+                王积涛《有机化学 第三版 上册》
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-wide text-slate-100">
-              3D 有机化学反应实验室
-            </h1>
-            <p className="text-[11px] text-sky-400/80 font-medium">
-              王积涛《有机化学 第三版 上册》
-            </p>
-          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors shrink-0"
+              aria-label="关闭目录抽屉"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* 视图切换双按钮 */}
@@ -189,7 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ selectedReactionId, onSelectRe
       </div>
 
       {/* 底部统计栏 */}
-      <div className="px-4 py-2.5 border-t border-slate-800/80 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
+      <div className="px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-t border-slate-800/80 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
         <span className="flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
           已上线 {availableCount} 个全交互 3D 剧本

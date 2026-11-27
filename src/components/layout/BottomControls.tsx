@@ -73,15 +73,21 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
 
   const compactMode = milestones.length >= 6;
 
+  const cycleSpeed = () => {
+    const idx = SPEEDS.indexOf(speed);
+    const next = SPEEDS[(idx + 1) % SPEEDS.length];
+    onChangeSpeed(next);
+  };
+
   return (
-    <footer className="h-24 shrink-0 bg-[#0b1120] border-t border-slate-800/90 px-5 py-2.5 flex flex-col justify-between select-none z-20 min-w-0">
+    <footer className="shrink-0 bg-[#0b1120] border-t border-slate-800/90 px-3 sm:px-5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2 select-none z-20 min-w-0">
       {/* 第一行：播放按钮、倍速切换、时间轴滑块 */}
-      <div className="flex items-center gap-4 min-w-0">
-        <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onTogglePlay}
-            className="w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.5)] transition-all"
+            className="w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.5)] transition-all"
             title={isPlaying ? '暂停 (Space)' : '播放 (Space)'}
           >
             {isPlaying ? (
@@ -94,15 +100,24 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
           <button
             type="button"
             onClick={onResetProgress}
-            className="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-slate-300 flex items-center justify-center transition-all"
             title="回到起点 (t = 0)"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* 倍速调节 */}
-        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-950 border border-slate-800 shrink-0">
+        {/* 倍速调节：窄屏使用单键循环切换释放滑块宽度，平板与桌面展开三联按钮 */}
+        <button
+          type="button"
+          onClick={cycleSpeed}
+          className="sm:hidden px-2 py-1 rounded-lg bg-slate-950 border border-sky-500/35 text-[11px] font-mono font-semibold text-sky-300 shrink-0 active:scale-95 transition-transform"
+          title="点击切换播放倍速"
+        >
+          {speed}x
+        </button>
+
+        <div className="hidden sm:flex items-center gap-1 p-0.5 rounded-lg bg-slate-950 border border-slate-800 shrink-0">
           {SPEEDS.map((s) => (
             <button
               key={s}
@@ -120,7 +135,7 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
         </div>
 
         {/* 平滑时间轴滑块 (0 ~ 1) */}
-        <div className="flex-1 relative flex items-center min-w-0">
+        <div className="flex-1 h-7 relative flex items-center min-w-[6.5rem] touch-none">
           {/* 轨道背景与渐变高亮条 */}
           <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden pointer-events-none">
             <div
@@ -134,7 +149,7 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
             <div
               key={idx}
               style={{ left: `${kf.t * 100}%` }}
-              className="absolute -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-slate-900 border-2 border-slate-400 pointer-events-none"
+              className="absolute -translate-x-1/2 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-900 border-2 border-slate-400 pointer-events-none"
             />
           ))}
 
@@ -150,14 +165,17 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
         </div>
 
         {/* 归一化进度读数 */}
-        <div className="w-20 text-right font-mono text-xs text-sky-300 shrink-0">
-          t = {progress.toFixed(2)}
+        <div className="w-10 sm:w-20 text-right font-mono text-[11px] sm:text-xs text-sky-300 shrink-0">
+          <span className="hidden sm:inline">t = </span>
+          {progress.toFixed(2)}
         </div>
       </div>
 
       {/* 第二行：主里程碑快速跳转按钮组 */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 min-w-0">
-        <span className="text-[11px] text-slate-500 font-medium shrink-0">关键帧跳转：</span>
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0">
+        <span className="hidden sm:inline text-[11px] text-slate-500 font-medium shrink-0">
+          关键帧跳转：
+        </span>
         {milestones.map(({ kf }, pos) => {
           const isCurrent = pos === activeMilestonePos;
           const shortTitle = kf.stageName.split('（')[0].split(' (')[0];

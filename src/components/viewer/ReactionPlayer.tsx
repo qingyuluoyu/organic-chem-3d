@@ -83,8 +83,10 @@ export const ReactionPlayer: React.FC<ReactionPlayerProps> = ({
   const targetY = reaction.cameraTargetY ?? 0.25;
 
   return (
-    <div className="w-full h-full relative">
+    <div className="w-full h-full relative z-0 isolate touch-none">
       <Canvas
+        className="touch-none"
+        style={{ touchAction: 'none' }}
         shadows
         camera={{ position: [0, targetY + 1.6, defaultDist], fov: 42, near: 0.1, far: 100 }}
         gl={{ antialias: true, alpha: false }}

@@ -3,12 +3,27 @@
 @tailwind utilities;
 
 @layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   body {
     background-color: #070b14;
     color: #e2e8f0;
     font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
+}
+
+/* 隐藏移动端横向工具条滚动条 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* 自定义深色实验室滚动条 */

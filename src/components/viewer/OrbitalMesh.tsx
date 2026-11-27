@@ -84,6 +84,7 @@ export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition 
             position={[0, topOffset + topScale[1] * 0.65, 0]}
             center
             distanceFactor={9}
+            zIndexRange={[8, 0]}
             style={{ pointerEvents: 'none' }}
           >
             <span
@@ -99,6 +100,7 @@ export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition 
               position={[0, bottomOffset - bottomScale[1] * 0.65, 0]}
               center
               distanceFactor={9}
+              zIndexRange={[8, 0]}
               style={{ pointerEvents: 'none' }}
             >
               <span

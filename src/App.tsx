@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowRightLeft,
+  BookOpen,
   Crosshair,
   GitBranch,
   Orbit,
@@ -29,6 +31,10 @@ export const App: React.FC = () => {
   const [resetCameraCount, setResetCameraCount] = useState<number>(0);
   const [horizontalCameraCount, setHorizontalCameraCount] = useState<number>(0);
   const [isHorizontalView, setIsHorizontalView] = useState<boolean>(false);
+
+  // 窄屏 (< 1024px) 左右滑出抽屉状态，进入页面默认收起
+  const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState<boolean>(false);
+  const [isRightDrawerOpen, setIsRightDrawerOpen] = useState<boolean>(false);
 
   const reaction = REACTION_MAP[selectedReactionId] ?? REACTION_MAP[DEFAULT_REACTION_ID];
 
@@ -100,17 +106,26 @@ export const App: React.FC = () => {
     });
   }, [progress]);
 
-  // 支持键盘空格键播放/暂停
+  // 支持键盘空格键播放/暂停与 Esc 关闭移动端抽屉
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' && e.target === document.body) {
         e.preventDefault();
         handleTogglePlay();
+      } else if (e.code === 'Escape') {
+        setIsLeftDrawerOpen(false);
+        setIsRightDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleTogglePlay]);
+
+  const handleSelectReaction = useCallback((id: string) => {
+    setSelectedReactionId(id);
+    // 在 < 1024px 窄屏下，点击目录选中反应后自动收起左侧抽屉
+    setIsLeftDrawerOpen(false);
+  }, []);
 
   const handleSeek = useCallback((t: number) => {
     setIsPlaying(false);
@@ -126,55 +141,117 @@ export const App: React.FC = () => {
     return Array.from(set);
   }, [activeAtoms, snapshot.positions]);
 
+  const hasOpenDrawer = isLeftDrawerOpen || isRightDrawerOpen;
+
   return (
-    <div className="w-screen h-screen flex bg-[#070b14] text-slate-100 overflow-hidden">
-      {/* 1. 左侧边栏：王积涛《有机化学》目录树 */}
-      <Sidebar
-        selectedReactionId={selectedReactionId}
-        onSelectReaction={(id) => setSelectedReactionId(id)}
+    <div className="h-[100dvh] w-screen overflow-hidden flex bg-[#070b14] text-slate-100 relative">
+      {/* 窄屏 (< 1024px) 抽屉半透明背景遮罩：严格设为 z-40 */}
+      <div
+        onClick={() => {
+          setIsLeftDrawerOpen(false);
+          setIsRightDrawerOpen(false);
+        }}
+        aria-hidden="true"
+        className={`fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden ${
+          hasOpenDrawer ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
       />
 
-      {/* 中间区域（主 3D 交互舞台 + 底部播放控制栏） */}
+      {/* 1. 左侧边栏：王积涛《有机化学》目录树（桌面常驻，窄屏 z-50 滑出抽屉） */}
+      <Sidebar
+        selectedReactionId={selectedReactionId}
+        onSelectReaction={handleSelectReaction}
+        isOpen={isLeftDrawerOpen}
+        onClose={() => setIsLeftDrawerOpen(false)}
+      />
+
+      {/* 中间区域（窄屏顶部导航 + 主 3D 交互舞台 + 底部播放控制栏） */}
       <div className="flex-1 flex flex-col min-w-0 h-full relative">
-        {/* 2. 中间主画布（3D 交互舞台） */}
-        <main className="flex-1 relative min-h-0 overflow-hidden">
+        {/* 窄屏 (< 1024px) 顶部紧凑抽屉切换栏：左「目录」、中单行截断标题、右「机理/能量」 */}
+        <header className="lg:hidden shrink-0 min-h-[2.75rem] px-2.5 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#0b1120]/95 border-b border-slate-800/90 backdrop-blur-md flex items-center justify-between gap-2 z-30 select-none">
+          <button
+            type="button"
+            onClick={() => {
+              setIsRightDrawerOpen(false);
+              setIsLeftDrawerOpen((v) => !v);
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              isLeftDrawerOpen
+                ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                : 'bg-slate-900/90 text-slate-200 border-slate-700/80 active:bg-slate-800'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5 text-sky-400" />
+            <span>目录</span>
+          </button>
+
+          <h1
+            className="flex-1 min-w-0 text-center text-xs sm:text-sm font-semibold text-slate-100 truncate px-1"
+            title={reaction.title}
+          >
+            {reaction.title}
+          </h1>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsLeftDrawerOpen(false);
+              setIsRightDrawerOpen((v) => !v);
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              isRightDrawerOpen
+                ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                : 'bg-slate-900/90 text-slate-200 border-slate-700/80 active:bg-slate-800'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5 text-rose-400" />
+            <span>机理/能量</span>
+          </button>
+        </header>
+
+        {/* 2. 中间主画布（3D 交互舞台）：严格限制在 z-10 层叠上下文以内，防止 3D 标签穿透 z-40/z-50 */}
+        <main className="flex-1 relative z-10 isolate min-h-0 overflow-hidden">
           {/* 顶部悬浮工具栏与 Variants 条件切换器 */}
-          <div className="absolute top-3.5 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            {/* 左侧：快捷图层开关 */}
-            <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-slate-950/80 border border-slate-800/90 backdrop-blur-md shadow-xl pointer-events-auto">
+          <div className="absolute top-2.5 left-2.5 right-2.5 lg:top-3.5 lg:left-4 lg:right-4 z-10 flex flex-wrap items-center justify-between gap-1.5 lg:gap-2 pointer-events-none">
+            {/* 左侧：快捷图层开关（375px 窄屏自动紧凑短标签单行排布，桌面端完整展示） */}
+            <div className="max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 lg:gap-1.5 p-1 lg:p-1.5 rounded-xl bg-slate-950/80 border border-slate-800/90 backdrop-blur-md shadow-xl pointer-events-auto">
               <ToggleChip
                 active={showOrbitals}
                 onClick={() => setShowOrbitals((v) => !v)}
-                icon={<Orbit className="w-3.5 h-3.5" />}
+                icon={<Orbit className="w-3.5 h-3.5 shrink-0" />}
                 label="显示轨道相位"
+                shortLabel="轨道"
                 activeClass="bg-sky-500/20 text-sky-200 border-sky-400/50"
               />
               <ToggleChip
                 active={showArrows}
                 onClick={() => setShowArrows((v) => !v)}
-                icon={<Sparkles className="w-3.5 h-3.5" />}
+                icon={<Sparkles className="w-3.5 h-3.5 shrink-0" />}
                 label="显示弯箭头"
+                shortLabel="弯箭头"
                 activeClass="bg-amber-500/20 text-amber-200 border-amber-400/50"
               />
               <ToggleChip
                 active={showMeasurements}
                 onClick={() => setShowMeasurements((v) => !v)}
-                icon={<Ruler className="w-3.5 h-3.5" />}
+                icon={<Ruler className="w-3.5 h-3.5 shrink-0" />}
                 label="显示键长/键角"
+                shortLabel="键角"
                 activeClass="bg-emerald-500/20 text-emerald-200 border-emerald-400/50"
               />
-              <div className="w-px h-4 bg-slate-800 mx-0.5" />
+              <div className="w-px h-4 bg-slate-800 mx-0.5 shrink-0" />
               <button
                 type="button"
                 onClick={() => {
                   setIsHorizontalView(false);
                   setResetCameraCount((c) => c + 1);
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors"
+                className="shrink-0 inline-flex items-center gap-1 lg:gap-1.5 px-2 lg:px-2.5 py-1 lg:py-1.5 rounded-lg text-[11px] lg:text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors"
                 title="重置 3D 摄像机为初始正面视角 (Y轴向上)"
               >
-                <Crosshair className="w-3.5 h-3.5 text-sky-400" />
-                <span>重置视角</span>
+                <Crosshair className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span className="lg:hidden">重置</span>
+                <span className="hidden lg:inline">重置视角</span>
               </button>
               <button
                 type="button"
@@ -182,24 +259,25 @@ export const App: React.FC = () => {
                   setIsHorizontalView(true);
                   setHorizontalCameraCount((c) => c + 1);
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                className={`shrink-0 inline-flex items-center gap-1 lg:gap-1.5 px-2 lg:px-2.5 py-1 lg:py-1.5 rounded-lg text-[11px] lg:text-xs font-medium border transition-all ${
                   isHorizontalView
                     ? 'bg-indigo-500/25 text-indigo-200 border-indigo-400/50'
                     : 'text-slate-300 border-transparent hover:text-white hover:bg-slate-800/80'
                 }`}
                 title="将相机旋转 90°，使垂直 Y 轴反应转为沿水平 X 轴自左向右推进"
               >
-                <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-400" />
-                <span>横置视角</span>
+                <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <span className="lg:hidden">横置</span>
+                <span className="hidden lg:inline">横置视角</span>
               </button>
             </div>
 
             {/* 右侧：当反应包含 variants 时自动显示条件切换开关 */}
             {reaction.variants && reaction.variants.length > 0 && (
-              <div className="flex items-center gap-1 p-1.5 rounded-xl bg-slate-950/85 border border-amber-500/40 backdrop-blur-md shadow-xl pointer-events-auto">
-                <span className="px-2 text-[11px] font-semibold text-amber-300 flex items-center gap-1">
-                  <GitBranch className="w-3.5 h-3.5" />
-                  反应条件：
+              <div className="max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 lg:p-1.5 rounded-xl bg-slate-950/85 border border-amber-500/40 backdrop-blur-md shadow-xl pointer-events-auto">
+                <span className="px-1.5 lg:px-2 text-[11px] font-semibold text-amber-300 flex items-center gap-1 shrink-0">
+                  <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">反应条件：</span>
                 </span>
                 {reaction.variants.map((variant) => {
                   const isActive = activeVariant?.id === variant.id;
@@ -212,7 +290,7 @@ export const App: React.FC = () => {
                         setIsPlaying(false);
                         setProgress(0);
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                      className={`shrink-0 px-2 lg:px-2.5 py-1 rounded-lg text-[11px] lg:text-xs font-medium transition-all ${
                         isActive
                           ? 'bg-amber-500/25 text-amber-200 border border-amber-400/60 shadow-sm'
                           : 'text-slate-400 hover:text-slate-200'
@@ -238,15 +316,15 @@ export const App: React.FC = () => {
             horizontalCameraCount={horizontalCameraCount}
           />
 
-          {/* 底部悬浮栏：左侧原子配色与电子符号图例 + 右侧鼠标操作微提示（防重叠弹性布局） */}
-          <div className="absolute bottom-3 left-4 right-4 z-10 flex items-end justify-between gap-3 pointer-events-none">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800/80 backdrop-blur-md text-[11px] text-slate-300 max-w-[72%]">
+          {/* 底部悬浮栏：左侧原子配色与电子符号图例 + 右侧操作微提示 */}
+          <div className="absolute bottom-2 left-2.5 right-2.5 lg:bottom-3 lg:left-4 lg:right-4 z-10 flex items-end justify-between gap-2 lg:gap-3 pointer-events-none">
+            <div className="flex flex-wrap items-center gap-x-2 lg:gap-x-2.5 gap-y-1 px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-xl bg-slate-950/80 border border-slate-800/80 backdrop-blur-md text-[10px] lg:text-[11px] text-slate-300 max-w-full lg:max-w-[72%]">
               {presentElements.map((el) => {
                 const vis = ELEMENT_VISUALS[el];
                 return (
                   <span key={el} className="inline-flex items-center gap-1">
                     <span
-                      className="w-2.5 h-2.5 rounded-full border border-white/20"
+                      className="w-2 h-2 lg:w-2.5 lg:h-2.5 rounded-full border border-white/20"
                       style={{ backgroundColor: vis.color }}
                     />
                     <span className="font-mono">{el}</span>
@@ -270,14 +348,19 @@ export const App: React.FC = () => {
               {showArrows && (
                 <>
                   <span className="text-slate-700">|</span>
-                  <span className="text-sky-300">蓝实心: 2e⁻</span>
-                  <span className="text-amber-300">金鱼钩: 1e⁻</span>
+                  <span className="text-sky-300">
+                    <span className="hidden sm:inline">蓝实心: </span>2e⁻
+                  </span>
+                  <span className="text-amber-300">
+                    <span className="hidden sm:inline">金鱼钩: </span>1e⁻
+                  </span>
                 </>
               )}
             </div>
 
-            <div className="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-slate-800/70 text-[10px] text-slate-400">
-              左键 360° 旋转 · 滚轮缩放 · 右键平移
+            <div className="hidden md:block shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-slate-800/70 text-[10px] text-slate-400">
+              <span className="lg:hidden">单指旋转 · 双指缩放/平移</span>
+              <span className="hidden lg:inline">左键 360° 旋转 · 滚轮缩放 · 右键平移</span>
             </div>
           </div>
         </main>
@@ -296,7 +379,7 @@ export const App: React.FC = () => {
         />
       </div>
 
-      {/* 3. 右侧机理与同步势能面面板 */}
+      {/* 3. 右侧机理与同步势能面面板（桌面常驻，窄屏 z-50 滑出抽屉） */}
       <RightPanel
         reaction={reaction}
         keyframes={activeKeyframes}
@@ -305,6 +388,8 @@ export const App: React.FC = () => {
         equationOverride={activeVariant?.equation}
         equationNoteOverride={activeVariant?.equationNote}
         onSeek={handleSeek}
+        isOpen={isRightDrawerOpen}
+        onClose={() => setIsRightDrawerOpen(false)}
       />
     </div>
   );
@@ -315,19 +400,21 @@ const ToggleChip: React.FC<{
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
+  shortLabel: string;
   activeClass: string;
-}> = ({ active, onClick, icon, label, activeClass }) => (
+}> = ({ active, onClick, icon, label, shortLabel, activeClass }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+    className={`shrink-0 inline-flex items-center gap-1 lg:gap-1.5 px-2 lg:px-2.5 py-1 lg:py-1.5 rounded-lg text-[11px] lg:text-xs font-medium border transition-all ${
       active
         ? activeClass
         : 'bg-slate-900/60 text-slate-400 border-transparent hover:text-slate-200'
     }`}
   >
     {icon}
-    <span>{label}</span>
+    <span className="lg:hidden">{shortLabel}</span>
+    <span className="hidden lg:inline">{label}</span>
   </button>
 );
 

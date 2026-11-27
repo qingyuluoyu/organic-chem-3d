@@ -42,7 +42,13 @@ const DistanceItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
         transparent
         opacity={0.75}
       />
-      <Html position={labelPos} center distanceFactor={8.5} style={{ pointerEvents: 'none' }}>
+      <Html
+        position={labelPos}
+        center
+        distanceFactor={8.5}
+        zIndexRange={[8, 0]}
+        style={{ pointerEvents: 'none' }}
+      >
         <div className="px-2 py-0.5 rounded-md bg-emerald-950/85 border border-emerald-500/50 text-[11px] font-mono text-emerald-300 whitespace-nowrap shadow-lg backdrop-blur-sm">
           <span className="text-emerald-400/80 mr-1">{item.label}:</span>
           <span className="font-semibold">{item.valueText}</span>
@@ -103,7 +109,13 @@ const AngleItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
         transparent
         opacity={0.85}
       />
-      <Html position={labelPos} center distanceFactor={8.5} style={{ pointerEvents: 'none' }}>
+      <Html
+        position={labelPos}
+        center
+        distanceFactor={8.5}
+        zIndexRange={[8, 0]}
+        style={{ pointerEvents: 'none' }}
+      >
         <div className="px-2 py-0.5 rounded-md bg-amber-950/85 border border-amber-500/50 text-[11px] font-mono text-amber-300 whitespace-nowrap shadow-lg backdrop-blur-sm">
           <span className="text-amber-400/80 mr-1">{item.label}:</span>
           <span className="font-semibold">{item.valueText}</span>
