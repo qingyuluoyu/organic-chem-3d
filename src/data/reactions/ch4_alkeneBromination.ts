@@ -88,6 +88,7 @@ export const ch4AlkeneBromination: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '溴分子靠近', cue: '定位环己烯双键，观察 Br₂ 从双键的一面接近。' },
       stageName: '反应物靠近（Br₂ 诱导极化）',
       description:
         '非极性的 Br₂ 分子从环己烯双键正上方（+Y）垂直接近富电子 π 云，在 π 电子排斥作用下发生诱导极化：靠近双键的 Br₁ 带部分正电荷（δ⁺），远离双键的 Br₂ 带部分负电荷（δ⁻）。',
@@ -124,6 +125,7 @@ export const ch4AlkeneBromination: ReactionData = {
     },
     {
       t: 0.18,
+      teaching: { title: '溴键异裂 ‡', cue: '跟随电子箭头，比较正在拉长的 Br–Br 键与出现的 C···Br 接触。', kind: 'transition' },
       stageName: '第一过渡态 TS1（亲电进攻与 Br-Br 异裂）',
       description:
         'C1=C2 π 电子进攻亲电性的 Br₁，同时 Br₁ 的 4p 孤对电子反馈给双键碳形成桥式配位，Br₁-Br₂ 共价键发生异裂。',
@@ -159,6 +161,7 @@ export const ch4AlkeneBromination: ReactionData = {
     },
     {
       t: 0.35,
+      teaching: { title: '溴鎓桥', cue: '确认同一个溴跨在两个碳上，并找出双键的另一面。', kind: 'intermediate' },
       stageName: '环状溴鎓离子中间体 (Bromonium Ion)',
       description:
         '生成位于环平面上方（+Y 侧）的三元环状溴鎓正离子中间体！由于大体积 Br₁⁺ 严密屏蔽了碳环上表面（正面），且所有重原子均满足八隅体结构（比开链碳正离子更稳定），亲核试剂绝无法从同侧进攻！',
@@ -189,6 +192,7 @@ export const ch4AlkeneBromination: ReactionData = {
     },
     {
       t: 0.55,
+      teaching: { title: '溴离子绕行', cue: '跟踪游离 Br⁻ 的方向，比较它和溴鎓桥处在环的哪两侧。' },
       stageName: 'Br₂⁻ 外侧迁移绕行（转向环下方背面）',
       description:
         '游离的溴负离子 Br₂⁻ 沿碳环外侧宽阔空间（x = +3.6 Å）绕向环平面下方（-Y），准备对三元溴鎓环发起类似 SN2 的背面亲核开环进攻。',
@@ -224,6 +228,7 @@ export const ch4AlkeneBromination: ReactionData = {
     },
     {
       t: 0.78,
+      teaching: { title: '背面开环 ‡', cue: '观察 Br⁻ 进攻时，三元桥的哪根 C–Br 键正在打开。', kind: 'transition' },
       stageName: '背面开环过渡态 TS2（SN2 型反式进攻）',
       description:
         'Br₂⁻ 从 C2 下方背面进攻 C2-Br₁⁺ σ* 反键轨道（双电子弯箭头 Br₂⁻ → C2），同时 C2-Br₁ 键断裂并将成键电子对归还给上方的 Br₁（弯箭头 [C2, Br₁] → Br₁），C2 发生构型翻转。',
@@ -258,6 +263,7 @@ export const ch4AlkeneBromination: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '反式二溴产物', cue: '从侧面看两个溴取代基，确认它们位于环平面的不同侧。' },
       stageName: '反式加成产物：反-1,2-二溴环己烷',
       description:
         '加成完成！Br₁ 位于 C1 上方（+Y），Br₂ 位于 C2 下方（-Y），C1 与 C2 均由 sp² 平面转变为 sp³ 四面体构型，100% 立体专一性地生成反-1,2-二溴环己烷（及其对映体，外消旋混合物）。',

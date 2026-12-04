@@ -52,6 +52,7 @@ export const ch4HydroborationOxidation: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '硼烷靠近', cue: '辨认丙烯双键的端碳，观察硼烷从哪一面靠近。' },
       stageName: '区域选择性靠近：BH₃ 对准丙烯双键同侧',
       description:
         'BH₃ 中硼原子为 sp² 杂化，拥有垂直于平面的空 2p 轨道（亲电中心）；由于电负性 H (2.2) > B (2.0)，B-H 键极化为 B(δ⁺)-H(δ⁻)。体积较大的硼原子优先对准空间位阻较小的端基碳 C1，而带部分负电的 H1 对准仲碳 C2。',
@@ -104,6 +105,7 @@ export const ch4HydroborationOxidation: ReactionData = {
     },
     {
       t: 0.35,
+      teaching: { title: '同侧加成 ‡', cue: '沿四元环标记比较 B 连端碳、H 连另一碳时的接近方向。', kind: 'transition' },
       stageName: '四元环协同过渡态 TS1（同侧顺式加成）',
       description:
         '一步协同四中心过渡态！C1=C2 π 电子云填入 B 的空 2p 轨道（弯箭头 [C1, C2] → B），同时 B-H 成键电子对同步转移至稍微带正电性的 C2（弯箭头 [B, H1] → C2）。因不生成游离碳正离子，绝不发生碳骨架重排，且 B 与 H1 严格从双键同一侧加成！',
@@ -155,6 +157,7 @@ export const ch4HydroborationOxidation: ReactionData = {
     },
     {
       t: 0.6,
+      teaching: { title: '有机硼中间体', cue: '确认端碳已经连着硼，定位前来配位的过氧阴离子。', kind: 'intermediate' },
       stageName: '顺式加成中间体：正丙基硼烷（HOO⁻ 亲核配位）',
       description:
         '生成正丙基硼烷中间体：硼原子连接在端碳 C1 上方（+Y），氢原子 H1 连接在仲碳 C2 上方（+Y），实现了 100% 顺式加成。随后碱性过氧化氢中的 HOO⁻ 进攻硼原子的空 2p 轨道形成四面体硼酸盐负离子。',
@@ -205,6 +208,7 @@ export const ch4HydroborationOxidation: ReactionData = {
     },
     {
       t: 0.8,
+      teaching: { title: '烷基迁移 ‡', cue: '跟踪同一个丙基，观察端碳的连接从硼转向氧。', kind: 'transition' },
       stageName: '氧化重排过渡态 TS2（1,2-烃基携电子对向氧迁移）',
       description:
         '关键重排步！C1 带着原来 C1-B 键的一对成键电子向邻位氧原子 O1 发生分子内协同 1,2-迁移（双电子弯箭头 [C1, B] → O1），同时脆弱的 O1-O2 过氧键异裂脱去 OH⁻（弯箭头 [O1, O2] → O2）。由于是前端协同迁移，迁移碳 C1 的立体化学构型 100% 保持！',
@@ -257,6 +261,7 @@ export const ch4HydroborationOxidation: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '反马氏水合产物', cue: '定位羟基所在的端碳，并与开头的硼进攻位置对照。' },
       stageName: '水解得反马氏产物：1-丙醇 (CH₃CH₂CH₂OH)',
       description:
         '硼酸酯经碱性水解释放，最终高产率得到反马氏水合产物 1-丙醇！观察立体结构：端碳 C1 上的 -OH 与仲碳 C2 上的 -H1 均位于原双键平面的同一侧（+Y），总结果等效于水对烯烃的「反马氏顺式加成」。',

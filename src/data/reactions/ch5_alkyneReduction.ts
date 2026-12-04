@@ -110,6 +110,7 @@ export const ch5AlkyneReduction: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '同侧吸附', cue: '沿 2-丁炔的三键辨认两个甲基，再看两个将加入的氢位于哪一面。' },
           stageName: '反应物靠近：直线型 2-丁炔与同侧吸附态 H₂',
           description:
             '2-丁炔中 C2、C3 为 sp 杂化，C1-C2≡C3-C4 四碳严格共线（键角 180.0°）。在经喹啉/醋酸铅毒化的 Pd-CaCO₃（Lindlar 催化剂）表面，被活化的 H₁-H₂ 分子从三键同一侧（+Y 上方）平行接近，催化剂毒化抑制了生成的烯烃继续氢化为烷烃。',
@@ -144,6 +145,7 @@ export const ch5AlkyneReduction: ReactionData = {
         },
         {
           t: 0.45,
+          teaching: { title: '催化加氢 ‡', cue: '追踪来自同一侧的两个氢，观察它们分别靠近哪一个三键碳。', kind: 'transition' },
           stageName: '催化剂表面四元环协同过渡态 TS‡',
           description:
             '在催化剂表面一步协同传递两个氢原子！三键其中一组 π 电子向 H₁ 成键，同时 H₁-H₂ σ 电子转移至 C3（两条双电子弯箭头同步流动），两个端基甲基受空间排斥同步向下方（-Y）弯折。',
@@ -180,6 +182,7 @@ export const ch5AlkyneReduction: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '顺式烯烃', cue: '从双键侧面看两个甲基，确认它们在双键的同一侧。' },
           stageName: '顺式加成产物：顺-2-丁烯 (Z-2-Butene)',
           description:
             '立体专一性地生成顺-2-丁烯！C2 与 C3 由 sp 直线型（180°）重杂化为 sp² 平面三角形（键角 120.0°），两个新加成的氢原子同在上方（+Y），两个甲基同在下方（-Y）。',
@@ -221,6 +224,7 @@ export const ch5AlkyneReduction: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '液氨中的炔烃', cue: '找出液氨还原模型中邻近三键的钠与质子供体。' },
           stageName: '反应物靠近：Na 原子与溶剂 NH₃ 分布于三键两侧',
           description:
             '在 -33℃ 液氨中，碱金属钠溶解产生溶剂化电子。Na₁ 与第一分子 NH₃ 位于三键左上方，Na₂ 与第二分子 NH₃ 位于三键右下方，准备发生分步电子转移—质子化还原。',
@@ -267,6 +271,7 @@ export const ch5AlkyneReduction: ReactionData = {
         },
         {
           t: 0.28,
+          teaching: { title: '自由基负离子', cue: '跟随第一条鱼钩箭头，观察原三键碳开始弯折的方向。', kind: 'intermediate' },
           stageName: '第一步单电子转移：生成反式自由基负离子',
           description:
             'Na₁ 将一个价电子转移至三键 π* 反键轨道（单电子鱼钩半箭头 Na₁ → C2）！三键打开生成自由基负离子中间体：为使 C2 上的负电荷孤对轨道与 C3 上的单电子轨道以及两个甲基的空间/静电排斥最小，中间体迅速采取热力学绝对占优的「反式构型」（两甲基分居异侧）！',
@@ -317,6 +322,7 @@ export const ch5AlkyneReduction: ReactionData = {
         },
         {
           t: 0.55,
+          teaching: { title: '第一次质子化', cue: '找出第一个加入的氢，比较两端甲基已经形成的朝向。', kind: 'intermediate' },
           stageName: '第一次质子化：生成反式烯基自由基中间体',
           description:
             '强碱性的碳负离子中心 C2 迅速从第一分子 NH₃ 夺取质子（双电子弯箭头 C2 → H⁺），锁住反式构型生成反式烯基自由基，脱除 NH₂⁻（与 Na₁⁺ 成盐）。',
@@ -365,6 +371,7 @@ export const ch5AlkyneReduction: ReactionData = {
         },
         {
           t: 0.78,
+          teaching: { title: '第二次给电子', cue: '定位尚未获得第二个氢的碳，沿鱼钩箭头观察送入电子的位置。', kind: 'intermediate' },
           stageName: '第二次单电子转移：生成反式烯基碳负离子',
           description:
             '第二个钠原子 Na₂ 将单电子转移给 C3 的 sp² 单电子轨道（鱼钩半箭头 Na₂ → C3），生成构型稳定的反式烯基碳负离子！',
@@ -414,6 +421,7 @@ export const ch5AlkyneReduction: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '反式烯烃', cue: '比较两个甲基相对双键的位置，再切换到 Lindlar 路径对照。' },
           stageName: '反式加成产物：反-2-丁烯 (E-2-Butene)',
           description:
             'C3 从第二分子液氨夺取质子，100% 立体专一性地得到热力学更稳定的反-2-丁烯！两个甲基分居 C=C 双键平面异侧（一左下一右上），与 Lindlar 顺式催化氢化形成完美的立体互补。',

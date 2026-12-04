@@ -78,7 +78,7 @@ function renderFormattedFormula(text: string): React.ReactNode[] {
       nodes.push(
         <sup
           key={`sup-${keyIdx++}`}
-          className="text-[0.74em] font-semibold text-sky-300 leading-none ml-[0.5px] select-text"
+          className="text-[0.74em] font-semibold text-blue-800 leading-none ml-[0.5px] select-text"
         >
           {SUPERSCRIPT_MAP[match[3]] ?? match[3]}
         </sup>
@@ -199,11 +199,11 @@ const MoleculeUnit: React.FC<{ text: string }> = ({ text }) => {
 
   return (
     <span className="inline-flex items-center whitespace-nowrap">
-      <span className="font-sans text-[14.5px] font-medium tracking-wide text-slate-100">
+      <span className="font-sans text-[14.5px] font-medium tracking-wide text-slate-900">
         {renderFormattedFormula(formulaText)}
       </span>
       {badgeText && (
-        <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-400/25 text-[11px] font-normal text-sky-300/90 leading-tight">
+        <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-400/25 text-[11px] font-normal text-blue-800 leading-tight">
           {renderFormattedFormula(badgeText)}
         </span>
       )}
@@ -230,7 +230,7 @@ const ReactionArrowSvg: React.FC<{
           height="16"
           viewBox="0 0 30 16"
           fill="none"
-          className="text-sky-400"
+          className="text-blue-700"
         >
           {/* 上半箭头（向右鱼钩） */}
           <line
@@ -282,7 +282,7 @@ const ReactionArrowSvg: React.FC<{
           height="14"
           viewBox="0 0 28 14"
           fill="none"
-          className="text-sky-400"
+          className="text-blue-700"
         >
           <line
             x1="2"
@@ -308,12 +308,12 @@ const ReactionArrowSvg: React.FC<{
   return (
     <span className="inline-flex flex-col items-center justify-center mx-2 my-0.5 align-middle shrink-0 min-w-[52px]">
       {topCondition && (
-        <span className="px-1.5 text-xs text-sky-300 font-medium leading-tight whitespace-nowrap mb-0.5">
+        <span className="px-1.5 text-xs text-blue-800 font-medium leading-tight whitespace-nowrap mb-0.5">
           {renderFormattedFormula(topCondition)}
         </span>
       )}
       <svg
-        className="w-full h-3 text-sky-400 min-w-[48px]"
+        className="w-full h-3 text-blue-700 min-w-[48px]"
         viewBox="0 0 100 12"
         preserveAspectRatio="none"
       >
@@ -329,7 +329,7 @@ const ReactionArrowSvg: React.FC<{
         <polygon points="100,6 91,2 93,6 91,10" fill="currentColor" />
       </svg>
       {bottomCondition && (
-        <span className="px-1.5 text-[11px] text-amber-300/90 font-medium leading-tight whitespace-nowrap mt-0.5">
+        <span className="px-1.5 text-[11px] text-amber-800 font-medium leading-tight whitespace-nowrap mt-0.5">
           {renderFormattedFormula(bottomCondition)}
         </span>
       )}
@@ -368,7 +368,7 @@ export const ChemicalEquation: React.FC<ChemicalEquationProps> = ({
                     key={`sep-${tIdx}-${pIdx}`}
                     className={`mx-1.5 font-sans text-sm select-none ${
                       p.symbol === '+'
-                        ? 'text-slate-400 font-medium'
+                        ? 'text-slate-600 font-medium'
                         : 'text-slate-500 font-normal'
                     }`}
                   >
@@ -385,7 +385,7 @@ export const ChemicalEquation: React.FC<ChemicalEquationProps> = ({
 
       {/* 中文物质名称转化对照说明 */}
       {note && (
-        <div className="pt-2 border-t border-slate-800/80 text-xs text-slate-400 leading-relaxed break-words whitespace-normal">
+        <div className="pt-2 border-t border-slate-200 text-xs text-slate-600 leading-relaxed break-words whitespace-normal">
           {note}
         </div>
       )}

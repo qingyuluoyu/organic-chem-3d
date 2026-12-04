@@ -96,6 +96,7 @@ export const ch15EsterPyrolysis: ReactionData = {
     {
       t: 0.0,
       stageName: '反应物态：乙酸乙酯受热旋转呈顺叠折叠构象',
+      teaching: { title: '起始构象', cue: '找出酯基和标记的 β-H，观察它们的相对位置。' },
       description:
         '当酯类烷基部分含有 β-氢时，在 400～500℃ 气相热解条件下无需任何酸碱催化剂即可裂解为烯烃与羧酸。乙酸乙酯绕 Cα—O 单键旋转，使 β-C—H 键转向与酯羰基氧（=O）处于 Cα—Cβ 键的同一侧（顺式共平面前体）。',
       energy: 24,
@@ -143,6 +144,7 @@ export const ch15EsterPyrolysis: ReactionData = {
     {
       t: 0.25,
       stageName: '六元环预组织靠近（分子内内碱对准同侧 β-H）',
+      teaching: { title: '六元环预组织', cue: '观察羰基氧接近同侧 β-H 的方向。' },
       description:
         '高温热运动促使酯羰基氧（作为分子内内碱）进一步逼近同侧的 β-氢原子，Cα—O 键与 β-C—H 键处于同一平面同侧，开始启动周环 6 电子协同迁移。',
       energy: 54,
@@ -196,6 +198,7 @@ export const ch15EsterPyrolysis: ReactionData = {
     {
       t: 0.52,
       stageName: '顺式六元环状过渡态 TS‡（Ei 协同断裂 Cα—O 与 β-C—H）',
+      teaching: { title: '环状过渡态 ‡', cue: '对照电子箭头观察 Cα–O 与 β-C–H 键同时变化。', kind: 'transition' },
       description:
         '分子内热消除（Ei）决速过渡态：六个原子（C_ac—O_carb···H_beta···Cβ—Cα···O_est）围成共平面六元环！羰基氧夺取 β-H、β-C—H 电子内流形成 Cα=Cβ π 键、Cα—O 酯键断裂将电子归还给酰氧基，三步同步协同完成，100% 顺式立体专一！',
       energy: 86,
@@ -250,6 +253,7 @@ export const ch15EsterPyrolysis: ReactionData = {
     {
       t: 0.78,
       stageName: 'C=C 双键成型与羧酸解离',
+      teaching: { title: '双键形成', cue: '在分子上找到新出现的 C=C 双键。' },
       description:
         '六元环开裂为两个稳定的中性分子：右侧 Cα 与 Cβ 完成 sp³ → sp² 展平重杂化，形成 1.34 Å 乙烯双键；左侧原酯桥氧升级为新的羧基 C=O 双键，原羰基氧结合 β-H 成为乙酸羟基 -OH。',
       energy: 38,
@@ -297,6 +301,7 @@ export const ch15EsterPyrolysis: ReactionData = {
     {
       t: 1.0,
       stageName: '产物分离态：平面乙烯 (CH₂=CH₂) + 乙酸 (CH₃COOH)',
+      teaching: { title: '产物分离', cue: '对照新双键和 O–H 键，分别辨认乙烯与乙酸。' },
       description:
         '热消去反应完成！右侧得到纯净的平面乙烯分子（键角 120°），左侧为乙酸分子。由于全程不经过碳正离子中间体且无需强酸强碱，酯热裂解绝不发生重排，是合成高纯度端烯烃的温和有效方法（Chugaev 反应亦遵循同类顺式消除机理）。',
       energy: 16,

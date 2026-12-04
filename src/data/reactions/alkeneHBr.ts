@@ -50,6 +50,7 @@ export const alkeneHBrReaction: ReactionData = {
       keyframes: [
         {
           t: 0,
+          teaching: { title: '双键接近 HBr', cue: '找出 HBr 中朝向丙烯双键的氢，以及双键的端碳。' },
           stageName: '反应物态（丙烯 π 键接近 HBr）',
           description:
             '无过氧化物时发生离子型亲电加成。丙烯富电子的 C=C π 键作为亲核试剂接近极化的 Hᵈ⁺-Brᵈ⁻。由于 C3 甲基的给电子超共轭与诱导效应，π 电子云偏向端碳 C1。',
@@ -96,6 +97,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 0.28,
+          teaching: { title: '质子转移 ‡', cue: '跟随双电子箭头，确认新 C–H 键形成与 H–Br 键拉长的位置。', kind: 'transition' },
           stageName: '第一过渡态 TS1（质子转移决速步）',
           description:
             'π 电子对进攻 HBr 的氢原子，同时 H-Br 键异裂。氢原子选择性加在含氢较多的端碳 C1 上（Markovnikov 规则），因为这样正在形成的仲碳正离子过渡态能量比伯碳正离子低得多。',
@@ -141,6 +143,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 0.55,
+          teaching: { title: '仲碳正离子', cue: '观察丙烯中央碳的近似平面构型，并找出旁边的 Br⁻。', kind: 'intermediate' },
           stageName: '异丙基仲碳正离子中间体 CH₃C⁺HCH₃',
           description:
             '形成平面 sp² 杂化的仲碳正离子中间体与游离 Br⁻！C2 拥有垂直于平面的空 2p 轨道，受两侧共 6 个 α-C-H 键的超共轭效应稳定，处于势能面局部凹谷。',
@@ -186,6 +189,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 0.78,
+          teaching: { title: '溴捕获 ‡', cue: '在正电中心旁观察 Br⁻ 靠近的方向和正在形成的 C–Br 键。', kind: 'transition' },
           stageName: '第二过渡态 TS2（Br⁻ 快速捕获碳正离子）',
           description:
             '溴负离子携带孤对电子快速进攻仲碳正离子 C2 的空 2p 轨道，此步活化能很低。C2 从平面 sp² 杂化向四面体 sp³ 杂化转变。',
@@ -229,6 +233,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 1,
+          teaching: { title: '马氏加成产物', cue: '确认溴连在中间的碳，再切换有过氧化物路径比较。' },
           stageName: '马氏产物：2-溴丙烷 (CH₃CHBrCH₃)',
           description:
             '亲电加成完成，主产物为符合马氏规则（Markovnikov）的 2-溴丙烷：氢加在含氢较多的 C1 上，卤素加在含氢较少的仲碳 C2 上。',
@@ -275,6 +280,7 @@ export const alkeneHBrReaction: ReactionData = {
       keyframes: [
         {
           t: 0,
+          teaching: { title: '溴自由基接近', cue: '找出 Br· 指向丙烯的端碳，准备跟踪单电子箭头。' },
           stageName: '链增长起始（Br· 自由基接近丙烯端碳）',
           description:
             '存在过氧化物（ROOR）引发时，HBr 先产生溴自由基 Br·。注意此处进攻物种不再是 H⁺ 而是 Br·！单电子转移使用鱼钩半箭头（Fishhook Arrow）表示。',
@@ -321,6 +327,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 0.28,
+          teaching: { title: '自由基加成 ‡', cue: '沿鱼钩箭头观察端碳成键，并定位新的自由基中心。', kind: 'transition' },
           stageName: '第一过渡态 TS1（π 键均裂与端碳加成）',
           description:
             'C=C π 键发生均裂：一个 π 电子与 Br· 的单电子配对形成 C1-Br 键（两侧鱼钩箭头汇聚于新键中点），另一个 π 电子留在仲碳 C2 上。Br· 优先进攻空间位阻小且能生成更稳定仲碳自由基的端碳 C1！',
@@ -365,6 +372,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 0.55,
+          teaching: { title: '仲碳自由基', cue: '找出溴已连接的端碳，观察自由基所在的相邻碳。', kind: 'intermediate' },
           stageName: '仲碳自由基中间体 CH₃C·HCH₂Br',
           description:
             '生成稳定的仲碳自由基中间体（稳定性：3° > 2° > 1° 自由基）！单电子占据 C2 的 2p 轨道。随后该自由基接近另一分子 HBr 准备夺取氢原子（链传递第二步）。',
@@ -408,6 +416,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 0.78,
+          teaching: { title: '链转移夺氢 ‡', cue: '看仲碳自由基从 HBr 获得氢，同时跟踪新生成的 Br·。', kind: 'transition' },
           stageName: '第二过渡态 TS2（夺氢链传递）',
           description:
             '仲碳自由基 C2· 的单电子与 H-Br 均裂提供的氢单电子在 C2-H 键中点配对成键（两个鱼钩箭头汇聚），同时再生新的 Br· 继续下一轮自由基链循环。由于 HBr 的两步链传递均为放热反应，仅 HBr 具有显著的过氧化物效应！',
@@ -451,6 +460,7 @@ export const alkeneHBrReaction: ReactionData = {
         },
         {
           t: 1,
+          teaching: { title: '反马氏产物', cue: '确认溴保留在末端，并与无过氧化物路径的产物位置对照。' },
           stageName: '反马氏产物：1-溴丙烷 (CH₃CH₂CH₂Br)',
           description:
             '自由基加成完成，生成反马氏规则（Anti-Markovnikov）产物 1-溴丙烷：溴原子连接在端碳 C1 上，氢原子连接在仲碳 C2 上。切换上方条件按钮即可对比两种机理的本质差异！',

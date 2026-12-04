@@ -1,4 +1,4 @@
-import { AnchorPoint, Keyframe } from '../types/reaction';
+import { AnchorPoint, Keyframe, MeasurementType } from '../types/reaction';
 
 export interface InterpolatedBond {
   key: string;
@@ -34,7 +34,7 @@ export interface InterpolatedArrow {
 
 export interface ComputedMeasurement {
   key: string;
-  type: 'distance' | 'angle';
+  type: MeasurementType;
   atomIds: string[];
   label: string;
   valueText: string;
@@ -83,6 +83,28 @@ function normalizeVec3(v: [number, number, number]): [number, number, number] {
   const len = Math.hypot(v[0], v[1], v[2]);
   if (len < 1e-6) return [0, 1, 0];
   return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+type Point3 = [number, number, number];
+
+function dihedralDegrees(a: Point3, b: Point3, c: Point3, d: Point3): number | undefined {
+  const axis: Point3 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
+  const length = Math.hypot(...axis);
+  if (length < 1e-6) return undefined;
+  const [x, y, z] = axis.map(component => component / length);
+
+  function project(outer: Point3, inner: Point3): Point3 {
+    const [dx, dy, dz] = outer.map((component, index) => component - inner[index]);
+    const axial = dx * x + dy * y + dz * z;
+    return [dx - axial * x, dy - axial * y, dz - axial * z];
+  }
+
+  const p = project(a, b);
+  const q = project(d, c);
+  const lengthProduct = Math.hypot(...p) * Math.hypot(...q);
+  if (lengthProduct < 1e-8) return undefined;
+  const cosine = (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) / lengthProduct;
+  return Math.acos(clamp(cosine, -1, 1)) * 180 / Math.PI;
 }
 
 /**
@@ -320,7 +342,7 @@ export function interpolateReactionFrame(
     });
   });
 
-  // 5. 实时键长（Å）与键角（°）几何计算
+  // 5. 实时键长（Å）、键角与二面角（°）
   const rawMeasurements = activeKf.measurements ?? kfA.measurements ?? [];
   const measurements: ComputedMeasurement[] = [];
 
@@ -340,6 +362,20 @@ export function interpolateReactionFrame(
         label: m.label ?? `${m.atomIds[0]}-${m.atomIds[1]}`,
         valueText: `${dist.toFixed(2)} Å`,
         points: [p1, p2],
+        labelOffset: m.labelOffset,
+      });
+    } else if (m.type === 'dihedral' && m.atomIds.length === 4) {
+      const [a, b, c, d] = m.atomIds.map(id => positions[id]);
+      if (!a || !b || !c || !d) return;
+      const degrees = dihedralDegrees(a, b, c, d);
+      if (degrees === undefined) return;
+      measurements.push({
+        key: `dihedral-${idx}-${m.atomIds.join('-')}`,
+        type: 'dihedral',
+        atomIds: m.atomIds,
+        label: m.label ?? m.atomIds.join('–'),
+        valueText: `${degrees.toFixed(1)}°`,
+        points: [a, b, c, d],
         labelOffset: m.labelOffset,
       });
     } else if (m.type === 'angle' && m.atomIds.length >= 3) {

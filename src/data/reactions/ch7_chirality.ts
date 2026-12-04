@@ -95,6 +95,7 @@ function buildEnantiomerFrames(isR: boolean): Keyframe[] {
   return [
     {
       t: 0.0,
+      teaching: { title: '找四个基团', cue: '定位手性碳周围的 Br、乙基、甲基和 H，按 CIP 先排 ① 到 ④。' },
       stageName: `侧视楔形式构象：${isR ? '(R)-2-溴丁烷' : '(S)-2-溴丁烷'}`,
       description:
         '手性碳 C* 连接四个互不相同的原子或基团（-Br、-CH₂CH₃、-CH₃、-H），分子不存在对称面或对称中心，与其镜像不能重合！依据 Cahn–Ingold–Prelog 次序规则（按原子序数大小排列）：① -Br (Z=35) > ② -CH₂CH₃ (C 连 C,H,H) > ③ -CH₃ (C 连 H,H,H) > ④ -H (Z=1)。',
@@ -109,6 +110,7 @@ function buildEnantiomerFrames(isR: boolean): Keyframe[] {
     },
     {
       t: 0.5,
+      teaching: { title: '最低优先级朝后', cue: '把 H 转到视线背后，接下来只沿 ①、②、③ 判断旋向。' },
       stageName: 'CIP 标准观测方位对齐：将最小基团 ④ -H 转向视线正后方',
       description:
         '判定 R/S 绝对构型的标准操作：沿 C*—H(④) 键轴方向观察，使最小次序基团 ④ -H 精确指向远离观察者的正后方（-Z 方向），将前侧三个较大基团展开成方向盘状！',
@@ -122,6 +124,7 @@ function buildEnantiomerFrames(isR: boolean): Keyframe[] {
     },
     {
       t: 1.0,
+      teaching: { title: '对比旋向', cue: '按 ①→②→③ 读出旋向，再切换另一对映体并从同一观察方向比较。' },
       stageName: isR
         ? 'R 构型确认（Rectus）：① → ② → ③ 顺时针排布'
         : 'S 构型确认（Sinister）：① → ② → ③ 逆时针排布',

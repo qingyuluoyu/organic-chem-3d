@@ -96,6 +96,7 @@ export const ch11CarbonylAddition: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '观察进攻路线', cue: '在模型读数中找出进攻角，确认它以羰基碳为顶点。' },
       stageName: '反应物靠近：CN⁻ 沿 107° Bürgi–Dunitz 角对准 π* 轨道',
       description:
         '乙醛羰基碳 C1 为 sp² 平面三角形构型（位于水平 X-Z 平面），由于氧电负性大，C=O 键强极化为 C(δ⁺)=O(δ⁻)。为什么亲核试剂 CN⁻ 不沿 90° 垂直进攻，而是沿与 C=O 键轴呈约 107° 钝角的 Bürgi–Dunitz 轨迹靠近？因为这样既能最大化与 C1 上倾斜伸展的 π* 反键空轨道同相重叠，又能避开氧原子周围高密度 π 电子云的库仑排斥！',
@@ -147,6 +148,7 @@ export const ch11CarbonylAddition: ReactionData = {
     },
     {
       t: 0.32,
+      teaching: { title: '氰基成键 ‡', cue: '沿电子箭头追踪 CN⁻ 的碳靠向羰基碳，同时观察羰基氧的变化。', kind: 'transition' },
       stageName: '亲核进攻过渡态 TS1（决速步 · sp² → sp³ 金字塔化）',
       description:
         '纯 HCN 为弱酸，通常加入微量碱催化产生高亲核性的 CN⁻！CN⁻ 孤对电子填入羰基 π* 轨道（弯箭头 CN → C1），同时 π 电子对转移至氧原子上（弯箭头 [C1, O₁] → O₁），C1 逐渐向下方金字塔化弯折。',
@@ -196,6 +198,7 @@ export const ch11CarbonylAddition: ReactionData = {
     },
     {
       t: 0.6,
+      teaching: { title: '四面体中间体', cue: '旋转原羰基碳周围的结构，辨认新 C–C 键和带负电的氧。', kind: 'intermediate' },
       stageName: '四面体烷氧负离子中间体 (Tetrahedral Alkoxide)',
       description:
         '新 C1–CN σ 共价键形成！羰基碳 C1 重杂化为标准 109.5° sp³ 四面体构型，负电荷集中在氧原子 O₁⁻ 上；左侧弱酸分子 HCN 靠近 O₁⁻ 左下方准备提供质子。',
@@ -259,6 +262,7 @@ export const ch11CarbonylAddition: ReactionData = {
     },
     {
       t: 0.8,
+      teaching: { title: '氧质子化 ‡', cue: '追踪移向烷氧负离子氧的氢，并观察原羰基位置形成 O–H。', kind: 'transition' },
       stageName: '快速质子转移过渡态 TS2（再生 CN⁻ 催化剂）',
       description:
         '强碱性的烷氧负离子 O₁⁻（共轭酸 pKa ~ 16）沿 sp³ 折线方向迅速夺取 HCN（pKa = 9.2）上的质子 H⁺（两条双电子弯箭头在键轴正上方清晰拱起），同时释放出新的 CN⁻ 催化剂！',
@@ -320,6 +324,7 @@ export const ch11CarbonylAddition: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '羟腈产物', cue: '找出同一碳上的羟基与腈基，区分产品中的腈基和游离 CN⁻。' },
       stageName: '产物态：2-羟基丙腈（α-羟基腈） + 再生 CN⁻',
       description:
         '生成碳链增长一碳的 2-羟基丙腈！羟基呈标准 sp³ 折线构型（O₁–H 键长 0.96 Å，∠C1–O₁–H = 108.0°），左侧外围再生的 CN⁻ 催化剂进入下一轮循环。',

@@ -20,8 +20,8 @@ export const CurvedArrow3D: React.FC<CurvedArrow3DProps> = ({ arrow }) => {
   const pulse2Ref = useRef<THREE.Mesh>(null);
 
   const isFishhook = arrow.type === 'fishhook';
-  const baseColor = isFishhook ? '#fbbf24' : '#38bdf8';
-  const glowColor = isFishhook ? '#fef08a' : '#e0f2fe';
+  const baseColor = isFishhook ? '#a45d17' : '#2457b3';
+  const glowColor = isFishhook ? '#e6a13f' : '#6192ec';
 
   const { curve, tubeGeo, headPos, headQuat, barbNormal } = useMemo(() => {
     const rawStart = new THREE.Vector3(...arrow.fromPos);

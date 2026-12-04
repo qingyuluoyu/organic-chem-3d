@@ -97,6 +97,7 @@ function buildHalogenationKeyframes(mode: 'Cl' | 'Br'): Keyframe[] {
   return [
     {
       t: 0,
+      teaching: { title: '卤素均裂', cue: '打开电子箭头，找出由卤素键指向两端的两条鱼钩箭头。' },
       stageName: `链引发起始：${isBr ? 'Br₂' : 'Cl₂'} 光化学均裂 (hν)`,
       description: isBr
         ? '在光照或加热（146℃）下，Br-Br 共价键发生均裂（两条反向单电子鱼钩箭头从键中点分别指向两个 Br 原子），产生溴自由基 Br·。此时丙烷 C2 为标准 sp³ 正四面体构型（H-C-H 键角 109.5°）。'
@@ -126,6 +127,7 @@ function buildHalogenationKeyframes(mode: 'Cl' | 'Br'): Keyframe[] {
     },
     {
       t: 0.2,
+      teaching: { title: '自由基接近', cue: '找出向丙烷中央碳移动的卤素自由基，以及它将夺取的仲氢。' },
       stageName: `自由基生成：${isBr ? 'Br·' : 'Cl·'} 接近仲氢 C2-H`,
       description: isBr
         ? '均裂完成产生游离卤素自由基 Br·。由于 Br· 反应活性较低，夺取氢原子是一个显著吸热的过程，因此对 C-H 键解离能差异极为敏感（仲 C-H 键能 410 kJ/mol 低于伯 C-H 键能 423 kJ/mol）。'
@@ -156,6 +158,7 @@ function buildHalogenationKeyframes(mode: 'Cl' | 'Br'): Keyframe[] {
     },
     {
       t: isBr ? 0.44 : 0.36,
+      teaching: { title: '夺氢过渡态 ‡', cue: '记录当前 C–H 和 H···X 的模型读数，切换氯代和溴代后对照。', kind: 'transition' },
       stageName: isBr
         ? '决速步晚过渡态 TS1（Hammond 假说 · 高选择性）'
         : '决速步早过渡态 TS1（低活化能 · 低选择性）',
@@ -199,6 +202,7 @@ function buildHalogenationKeyframes(mode: 'Cl' | 'Br'): Keyframe[] {
     },
     {
       t: 0.64,
+      teaching: { title: '仲丙基自由基', cue: '找出失去氢的中心碳，旋转模型观察它附近的三个键。', kind: 'intermediate' },
       stageName: '仲丙基自由基中间体 (CH₃C·HCH₃, sp² 平面 120°)',
       description:
         'H-X 分子离去，中心碳 C2 重杂化为标准 sp² 平面三角形构型（键角 120.0°）！未成对单电子占据垂直于分子平面的 2p 轨道（上下对称双瓣），受两侧甲基共 6 个 C-H 键超共轭稳定。',
@@ -228,6 +232,7 @@ function buildHalogenationKeyframes(mode: 'Cl' | 'Br'): Keyframe[] {
     },
     {
       t: 0.82,
+      teaching: { title: '转移卤素 ‡', cue: '跟随鱼钩箭头比较正在形成的 C–X 键和 X–X 键。', kind: 'transition' },
       stageName: '第二过渡态 TS2（自由基卤化 · 构型金字塔化）',
       description:
         '仲丙基自由基的 2p 单电子与卤素单电子配对成键，此步强放热、能垒极低。中心碳 C2 开始从 sp² 平面向下折叠，重新向 sp³ 四面体构型转变。',
@@ -260,6 +265,7 @@ function buildHalogenationKeyframes(mode: 'Cl' | 'Br'): Keyframe[] {
     },
     {
       t: 1,
+      teaching: { title: '卤代产物', cue: '确认卤素连在丙烷中央碳，并在另一侧找出再生的卤素自由基。' },
       stageName: isBr
         ? '主产物：2-溴丙烷（产率 97%，高区域选择性）'
         : '产物：2-氯丙烷（55%）与 1-氯丙烷（45%）混合物',

@@ -133,6 +133,7 @@ export const ch9PinacolRearrangement: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '寻找迁移甲基', cue: '在相邻的两个羟基碳上，分别找出将离去的羟基和对侧待迁移甲基。' },
       stageName: '反应物靠近：频哪醇反式共平面构象 + H⁺',
       description:
         '频哪醇（2,3-二甲基-2,3-丁二醇）在酸催化下发生重排。中心 C2–C3 键沿水平轴排布：右侧待离去的 -O₂H 位于右下方（-Y），左侧待迁移甲基 C_mig 位于左上方（+Y），二者呈完美的反式共平面排布；催化质子 H⁺ 靠近右侧羟基氧 O₂。',
@@ -177,6 +178,7 @@ export const ch9PinacolRearrangement: ReactionData = {
     },
     {
       t: 0.18,
+      teaching: { title: '羟基获得质子', cue: '找出有两个氢的氧，并继续追踪它将从哪一根 C–O 键离开。', kind: 'intermediate' },
       stageName: '质子化：形成钅羊盐中间体 (-OH₂⁺)',
       description:
         '不良离去基团 -OH 接受质子转化为极佳的中性离去基团 -O₂H₂⁺（钅羊盐），C3-O₂ 共价键受强吸电子诱导而显著极化削弱。',
@@ -219,6 +221,7 @@ export const ch9PinacolRearrangement: ReactionData = {
     },
     {
       t: 0.34,
+      teaching: { title: '水离去 ‡', cue: '观察质子化羟基与碳之间拉长的键，同时确认另一侧羟基仍相连。', kind: 'transition' },
       stageName: '异裂脱水过渡态 TS1（决速步最高能垒）',
       description:
         'C3-O₂ 键发生异裂拉长（双电子弯箭头 [C3, O₂] → O₂），水分子开始向右下方脱离，C3 上的两个甲基逐渐向水平面展开，对应全过程最高能垒（E = 82）。',
@@ -264,6 +267,7 @@ export const ch9PinacolRearrangement: ReactionData = {
     },
     {
       t: 0.48,
+      teaching: { title: '正离子构型', cue: '定位失去水的碳，再打开轨道查看空 p 轨道与待迁移键的相对方向。', kind: 'intermediate' },
       stageName: '叔碳正离子中间体 (sp² 平面 120.0°)',
       description:
         '中性 H₂O 向右下方完全离去，形成叔碳正离子中间体！此时 C3 呈标准 sp² 平面三角形构型（键角 120.0°），竖直空 2p 轨道与左侧邻位 C2–CH₃ σ 键平行共面，立即触发重排。',
@@ -312,6 +316,7 @@ export const ch9PinacolRearrangement: ReactionData = {
     },
     {
       t: 0.66,
+      teaching: { title: '甲基迁移 ‡', cue: '追踪桥接的同一个甲基，同时观察保留的氧开始与碳形成双键。', kind: 'transition' },
       stageName: '1,2-甲基迁移桥式过渡态 TS2（氧孤对推电子协同驱动）',
       description:
         '频哪醇重排的核心驱动力：不仅甲基带电子对沿 C2–C3 正上方（+Y）向 C3 空 p 轨道迁移（弯箭头 [C2, C_mig] → C3），更重要的是左侧羟基氧 O₁ 的孤对电子同步推向 C2=O₁ 成双键（弯箭头 O₁ → [C2, O₁]），使正电荷转移到能够满足八隅体结构的氧原子上！同时水分子沿前外侧圆弧绕向左侧。',
@@ -361,6 +366,7 @@ export const ch9PinacolRearrangement: ReactionData = {
     },
     {
       t: 0.82,
+      teaching: { title: '质子化羰基', cue: '确认迁移甲基的新位置，并找出仍连在羰基氧上的氢。', kind: 'intermediate' },
       stageName: '质子化频哪酮中间体 (八隅体稳态碳氧双键)',
       description:
         '甲基迁移到位！形成所有重原子均满足八隅体结构的质子化羰基中间体 CH₃-C(=O⁺H)-C(CH₃)₃（能量显著低于叔碳正离子）：C2 变为 sp² 平面构型，C3 恢复 109.5° sp³ 叔丁基四面体；绕行至左上方外围的水分子准备夺回催化质子。',
@@ -405,6 +411,7 @@ export const ch9PinacolRearrangement: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '频哪酮产物', cue: '核对最终 C=O 所在碳与迁移后碳骨架，并辨认再生的酸。' },
       stageName: '最终产物：频哪酮 (3,3-二甲基-2-丁酮) + H₃O⁺',
       description:
         '水分子夺去质子再生酸催化剂 H₃O⁺，得到热力学极为稳定的酮产物——频哪酮！强碳氧双键（C=O 键能 ~750 kJ/mol）的形成提供了整条碳正离子骨架重排的根本热力学驱动力。',

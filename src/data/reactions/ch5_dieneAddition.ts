@@ -26,6 +26,7 @@ function buildSharedPrefix(is14: boolean): Keyframe[] {
   return [
     {
       t: 0.0,
+      teaching: { title: '共轭二烯靠近', cue: '沿碳链标出两根双键和中间单键，辨认 HBr 朝向的端碳。' },
       stageName: '反应物靠近：s-trans 1,3-丁二烯与 HBr',
       description:
         '1,3-丁二烯四个 sp² 碳共平面，π 电子离域共轭。HBr 接近端基碳 C1（质子只有加在端碳 C1 上才能形成稳定的共轭烯丙型碳正离子，若加在 C2 则只能形成孤立伯碳正离子）。',
@@ -71,6 +72,7 @@ function buildSharedPrefix(is14: boolean): Keyframe[] {
     },
     {
       t: 0.24,
+      teaching: { title: '共用质子化 ‡', cue: '跟随双电子箭头，观察 H–Br 键断裂时哪一个端碳得到氢。', kind: 'transition' },
       stageName: '决速步质子化过渡态 TS1（全过程最高能垒）',
       description:
         '端基 C1=C2 π 电子进攻质子 H⁺，H-Br 键异裂。此步破坏了二烯共轭体系并产生高能碳正离子，是两条路径共同经历的最高活化能决速步（E = 86）。',
@@ -116,6 +118,7 @@ function buildSharedPrefix(is14: boolean): Keyframe[] {
     },
     {
       t: 0.48,
+      teaching: { title: '烯丙型正离子', cue: '找出三个相邻的共轭碳，再切换两种条件确认这一步仍相同。', kind: 'intermediate' },
       stageName: '共轭烯丙型碳正离子中间体 (Allylic Carbocation)',
       description:
         'H 加成到 C1 形成甲基，而 C2-C3-C4 三个 sp² 碳的平行 2p 轨道构成三中心二电子离域 π 体系：[CH₃-C⁺H-CH=CH₂ ↔ CH₃-CH=CH-C⁺H₂]！正电荷分散在仲碳 C2（因甲基给电子诱导，正电荷密度略高）与端基伯碳 C4 上。',
@@ -189,6 +192,7 @@ export const ch5DieneAddition: ReactionData = {
         ...buildSharedPrefix(false),
         {
           t: 0.74,
+          teaching: { title: '邻位捕获 ‡', cue: '追踪附近 Br⁻ 对 C2 的进攻，留意另一端双键的位置。', kind: 'transition' },
           stageName: '1,2-亲核进攻过渡态 TS2（低能垒 · 邻近离子对效应）',
           description:
             '在 -80℃ 低温下反应不可逆，产物比例由生成速率决定（动力学控制）！由于仲碳 C2 上的正电荷密度高于伯碳 C4，且刚解离出的 Br⁻ 距离 C2 更近（紧密离子对效应），Br⁻ 进攻 C2 的活化能更低（E = 68 < 76），反应速率更快！',
@@ -228,6 +232,7 @@ export const ch5DieneAddition: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '1,2-加成产物', cue: '定位碳骨架上新增的 H 和 Br，检查它们落在原二烯相邻的碳上。' },
           stageName: '动力学控制主产物：3-溴-1-丁烯 (1,2-加成, 81%)',
           description:
             '得到 1,2-加成主产物 3-溴-1-丁烯（单取代端基烯烃，E = 24）。虽然该产物生成最快，但单取代双键的热力学稳定性不如双取代内烯烃；若升温至 40℃，该产物可重新电离越过能垒转化为更稳定的 1,4-加成产物。',
@@ -273,6 +278,7 @@ export const ch5DieneAddition: ReactionData = {
         ...buildSharedPrefix(true),
         {
           t: 0.74,
+          teaching: { title: '远端捕获 ‡', cue: '追踪 Br⁻ 对远端碳的进攻，同时观察哪一对内侧碳形成双键。', kind: 'transition' },
           stageName: '1,4-共轭进攻过渡态 TS2（双键内移协同过渡）',
           description:
             '在 40℃ 较高温度下，1,2-加成可逆解离回到烯丙型碳正离子，体系达到热力学平衡！Br⁻ 越过稍高能垒（E = 76）进攻空间位阻更小的端碳 C4，同时离域 π 电子向中间集中形成更稳定的 C2=C3 内双键。',
@@ -315,6 +321,7 @@ export const ch5DieneAddition: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '1,4-加成产物', cue: '定位端位溴与内移后的双键，和 1,2-路径的剩余双键对照。' },
           stageName: '热力学控制主产物：反-1-溴-2-丁烯 (1,4-加成, 80%)',
           description:
             '生成全过程能量最低（E = 12）的反-1-溴-2-丁烯！因为 C2=C3 为二取代内双键（两侧共有更多超共轭 C-H/C-C 键稳定双键），热力学稳定性显著高于单取代端烯 3-溴-1-丁烯，因此在平衡条件下占绝对优势（80%）。',

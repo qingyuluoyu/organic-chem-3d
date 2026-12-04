@@ -104,6 +104,7 @@ export const ch4AlkeneOxidation: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '高锰酸根对准', cue: '观察高锰酸根的氧从双键的同一面靠近两个碳。' },
           stageName: '反应物靠近：MnO₄⁻ 同侧对准环己烯双键',
           description:
             '在碱性冷稀高锰酸钾水溶液中（Baeyer 试验），正四面体构型的紫红色 MnO₄⁻ 离子从环己烯双键同一侧（+Y 上方）靠近，两个氧原子 O₁ 与 O₂ 分别对准双键碳 C1 与 C2。',
@@ -144,6 +145,7 @@ export const ch4AlkeneOxidation: ReactionData = {
         },
         {
           t: 0.25,
+          teaching: { title: '同侧环加成 ‡', cue: '找出同时出现接触的两组 C···O，并比较它们朝向环的哪一面。', kind: 'transition' },
           stageName: '[3+2] 协同环加成过渡态 TS1',
           description:
             'C1=C2 π 电子与 MnO₄⁻ 的两个氧原子经一步协同 [3+2] 偶极环加成过渡态同步成键（两条双电子弯箭头同向环流），锰从 +7 价还原为 +5 价。',
@@ -183,6 +185,7 @@ export const ch4AlkeneOxidation: ReactionData = {
         },
         {
           t: 0.5,
+          teaching: { title: '五元锰酸酯', cue: '沿 Mn–O–C–C–O 数一圈，确认两个氧都已接到环己烷骨架。', kind: 'intermediate' },
           stageName: '五元环状高锰酸酯中间体 (Cyclic Manganate Ester)',
           description:
             '生成五元环状锰酸酯中间体（C1-O₁-Mn-O₂-C2）！两个 C-O 键严格锁定在环己烷平面的同一侧（+Y 上方），这直接决定了最终邻二醇的顺式立体化学。',
@@ -219,6 +222,7 @@ export const ch4AlkeneOxidation: ReactionData = {
         },
         {
           t: 0.76,
+          teaching: { title: '锰氧键解离 ‡', cue: '观察正在拉开的 Mn–O 接触，以及仍保留在碳上的两个氧。', kind: 'transition' },
           stageName: '碱性水解释放过渡态 TS2（Mn-O 键断裂）',
           description:
             '在冷稀碱性水溶液中，环状锰酸酯的 Mn-O 键发生水解断裂（注意 C-O 键完好保留，因此碳原子构型不变！），同时氧原子质子化。',
@@ -259,6 +263,7 @@ export const ch4AlkeneOxidation: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '顺式邻二醇', cue: '从环侧面查看两个羟基，确认它们朝向同一面。' },
           stageName: '产物态：顺-1,2-环己二醇 + MnO₂↓',
           description:
             '紫红色 KMnO₄ 褪色并析出棕黑色 MnO₂ 沉淀（定性检验烯烃双键的特征现象），有机主产物为内消旋的顺-1,2-环己二醇——两个羟基 -OH 均位于碳环同一侧（+Y）！请务必控制冷、稀条件，否则热浓 KMnO₄ 会导致双键彻底氧化断裂为己二酸。',
@@ -307,6 +312,7 @@ export const ch4AlkeneOxidation: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '过氧酸靠近', cue: '沿过氧酸找到 O–O 键，定位朝向烯烃的末端过氧氧。' },
           stageName: '反应物靠近：过氧乙酸分子内氢键构象对准 π 键',
           description:
             '过氧酸（如过氧乙酸 CH₃CO₃H 或 mCPBA）在非极性溶剂中呈分子内五元环氢键构象。过氧键（O-O）键能很弱且受酰基吸电子极化，末端亲电氧原子从环己烯双键正上方（+Y）接近。',
@@ -359,6 +365,7 @@ export const ch4AlkeneOxidation: ReactionData = {
         },
         {
           t: 0.5,
+          teaching: { title: '蝴蝶型过渡态 ‡', cue: '沿箭头跟踪过氧氧转移，同时观察正在断开的 O–O 键。', kind: 'transition' },
           stageName: '蝴蝶型一步协同过渡态 (Bartlett Butterfly TS‡)',
           description:
             '一步协同机理，无碳正离子中间体！C1=C2 π 电子进攻亲电端氧 σ*(O-O) 轨道，端氧孤对/成键电子同步反馈给双键另一碳形成三元环半键，同时脆弱的过氧键断裂、质子转移至羰基氧并将羧酸分子推离。',
@@ -412,6 +419,7 @@ export const ch4AlkeneOxidation: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '环氧化产物', cue: '找出跨接原双键两端的同一个氧，并数出新形成的三元环。' },
           stageName: '产物态：顺式环氧环己烷 + 乙酸 (CH₃COOH)',
           description:
             '一步完成顺式环氧化！亲电氧原子在环己烯同一侧（+Y）与 C1、C2 闭合成三元氧杂环丙烷环（环氧环己烷，环内角约 60°），原烯烃双键上的顺反立体构型 100% 保持，副产物乙酸在上方离去。',

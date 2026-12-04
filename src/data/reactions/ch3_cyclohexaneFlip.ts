@@ -152,6 +152,7 @@ function computeCyclohexanePositions(s: number): Record<string, Vec3> {
 
 interface FrameMeta {
   stageName: string;
+  teaching: NonNullable<Keyframe['teaching']>;
   energy: number;
   description: string;
 }
@@ -159,6 +160,7 @@ interface FrameMeta {
 const FRAME_METAS: FrameMeta[] = [
   // k = 0 (t = 0.00)
   {
+    teaching: { title: '初始椅式', cue: '从侧面数出六个碳，用 C1 上的氢区分轴向键与赤道向键。' },
     stageName: '初始椅式 Chair (0 kJ/mol)',
     energy: 10,
     description:
@@ -166,6 +168,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 1 (t = 0.08)
   {
+    teaching: { title: '椅式变形', cue: '拖动进度比较前后两帧，观察环的哪一端先离开初始高度。' },
     stageName: '椅式 → 半椅式变形阶段',
     energy: 49,
     description:
@@ -173,6 +176,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 2 (t = 0.17)
   {
+    teaching: { title: '半椅式 ‡', cue: '从侧面观察环的局部变平，再定位能量示意图上的第一座峰。', kind: 'transition' },
     stageName: '半椅式过渡态 TS1 (46 kJ/mol)',
     energy: 88,
     description:
@@ -180,6 +184,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 3 (t = 0.25)
   {
+    teaching: { title: '放松至扭船', cue: '观察离开半椅式后环的两端怎样逐渐错开。' },
     stageName: '半椅式 → 扭船式弛豫阶段',
     energy: 68,
     description:
@@ -187,6 +192,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 4 (t = 0.33)
   {
+    teaching: { title: '第一扭船式', cue: '将模型转到斜上方，找出船头与船尾错开的方向。' },
     stageName: '扭船式 Twist-Boat 1 (23 kJ/mol)',
     energy: 48,
     description:
@@ -194,6 +200,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 5 (t = 0.42) — 处于 0.40 ~ 0.60 区间，启用旗杆氢距离测量
   {
+    teaching: { title: '靠近船式', cue: '看两端逐渐转到接近对称的位置，并观察能量点上移。' },
     stageName: '扭船式 → 船式伪旋转靠近',
     energy: 54,
     description:
@@ -201,6 +208,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 6 (t = 0.50) — 船式鞍点，H1↑ 与 H4↑ 距离精确 1.83 Å
   {
+    teaching: { title: '船式构象', cue: '找出环两端朝向彼此的旗杆氢，与相邻的扭船式对照。' },
     stageName: '船式 Boat (29.7 kJ/mol)',
     energy: 60,
     description:
@@ -208,6 +216,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 7 (t = 0.58) — 处于 0.40 ~ 0.60 区间，启用旗杆氢距离测量
   {
+    teaching: { title: '离开船式', cue: '观察环两端再次错开，对照进入船式时的扭转方向。' },
     stageName: '船式 → 扭船式伪旋转离开',
     energy: 54,
     description:
@@ -215,6 +224,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 8 (t = 0.67)
   {
+    teaching: { title: '第二扭船式', cue: '在能量图上比较两个扭船式位置，再比较模型两端的相对扭转。' },
     stageName: '扭船式 Twist-Boat 2 (23 kJ/mol)',
     energy: 48,
     description:
@@ -222,6 +232,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 9 (t = 0.75)
   {
+    teaching: { title: '接近第二半椅', cue: '沿第二座能量峰缓慢拖动，观察环中哪一段开始变平。' },
     stageName: '扭船式 → 半椅式爬升阶段',
     energy: 68,
     description:
@@ -229,6 +240,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 10 (t = 0.83)
   {
+    teaching: { title: '第二半椅式 ‡', cue: '比较两次半椅式中抬起的环端，并定位第二座能量峰。', kind: 'transition' },
     stageName: '半椅式过渡态 TS2 (46 kJ/mol)',
     energy: 88,
     description:
@@ -236,6 +248,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 11 (t = 0.92)
   {
+    teaching: { title: '落向翻转椅式', cue: '跟踪 C1 上标出的两个氢，观察其中一个怎样转向近轴向。' },
     stageName: '半椅式 → 翻转椅式弛豫阶段',
     energy: 49,
     description:
@@ -243,6 +256,7 @@ const FRAME_METAS: FrameMeta[] = [
   },
   // k = 12 (t = 1.00)
   {
+    teaching: { title: '翻转椅式', cue: '返回第一步再跳到这里，确认同一根 C–H 键的轴向与赤道向身份互换。' },
     stageName: '翻转椅式 Flipped Chair (0 kJ/mol)',
     energy: 10,
     description:
@@ -270,6 +284,7 @@ function buildCyclohexaneKeyframes(): Keyframe[] {
     return {
       t,
       stageName: meta.stageName,
+      teaching: meta.teaching,
       description: meta.description,
       energy: meta.energy,
       positions: computeCyclohexanePositions(k / 12),

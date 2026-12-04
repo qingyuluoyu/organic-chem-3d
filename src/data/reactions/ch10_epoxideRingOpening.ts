@@ -132,6 +132,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '碱性进攻方向', cue: '辨认环氧的两个碳，观察甲氧基是否朝向取代较少的 C3。' },
           stageName: '反应物靠近：强亲核试剂 CH₃O⁻ 对准位阻小的端碳 C3',
           description:
             '在碱性/强亲核条件下，环氧氧未经质子化，属于典型 SN2 双分子亲核取代机理！区域选择性由空间位阻主导：CH₃O⁻ 优先从右侧取代基较少、空间位阻最小的伯碳 C3 下方背面（-Y）接近。',
@@ -181,6 +182,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
         },
         {
           t: 0.45,
+          teaching: { title: '碱性背面开环 ‡', cue: '从 C3 的新键追踪进入方向，同时找出正在断开的 C3–O 键。', kind: 'transition' },
           stageName: 'SN2 协同开环过渡态 TS1（C3 背面进攻与伞状翻转）',
           description:
             '释放约 114 kJ/mol 三元环张力驱动不良离去基团 RO⁻ 开环！CH₃O⁻ 从下方进攻 C3，同时 C3-O 键异裂（两条双电子弯箭头同步流动），C3 上的两个氢原子同步向上方（+Y）发生瓦尔登伞状翻转！',
@@ -231,6 +233,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
         },
         {
           t: 0.74,
+          teaching: { title: '烷氧负离子', cue: '找出仍与 C2 相连的环氧氧，以及已接到 C3 的甲氧基。', kind: 'intermediate' },
           stageName: '烷氧负离子中间体 (Alkoxide Ion)',
           description:
             'C3–OCH₃ 键在右下方形成，开环后的烷氧负离子 O⁻ 停留在左侧 C2 上方（+Y），紧接着从溶剂甲醇分子夺取质子。',
@@ -279,6 +282,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '碱性路径产物', cue: '确认羟基留在 C2、甲氧基连在 C3，再切换酸性路径比较。' },
           stageName: '碱催化产物：1-甲氧基-2-丙醇（亲核基连在位阻小的 C3）',
           description:
             '质子转移完成并再生催化剂 CH₃O⁻！最终得到反式开环产物 1-甲氧基-2-丙醇：甲氧基连接在取代基较少的伯碳 C3 上，仲碳 C2 保留构型成为仲醇羟基。切换上方条件对比酸催化的相反区域选择性！',
@@ -330,6 +334,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '酸催化开始', cue: '先观察质子靠近环氧氧，再确认甲醇位于偏向哪一个环碳的方向。' },
           stageName: '反应物靠近：催化质子 H⁺ 靠近环氧氧，甲醇位于 C2 背面',
           description:
             '在酸催化条件下，环氧氧先发生质子化；中性弱亲核试剂 CH₃OH 位于左侧仲碳 C2 下方背面等候进攻。',
@@ -369,6 +374,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
         },
         {
           t: 0.28,
+          teaching: { title: '质子化环氧', cue: '找出氧新连上的 H，比较两根环内 C–O 键。', kind: 'intermediate' },
           stageName: '质子化环状钅羊盐中间体（C2-O⁺ 键拉长弱化 · 类碳正离子特征）',
           description:
             '环氧氧质子化形成桥式钅羊盐（-O⁺H-）！由于取代基较多的仲碳 C2 更能通过给电子诱导与超共轭稳定正电荷，C2-O⁺ 键显著拉长弱化（1.76 Å vs C3-O⁺ 1.45 Å），C2 带上显著的部分正电荷（δ⁺⁺），使反应过渡态带有浓厚的 SN1 电子效应特征！',
@@ -412,6 +418,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
         },
         {
           t: 0.62,
+          teaching: { title: '酸性背面开环 ‡', cue: '沿箭头追踪甲醇进攻 C2，并观察同一侧的 C2–O 键离开。', kind: 'transition' },
           stageName: '背面亲核开环过渡态 TS2（电子效应主导进攻 C2 + 构型翻转）',
           description:
             '尽管 C2 空间位阻较大，但电子效应占绝对主导！甲醇孤对电子从下方背面进攻正电性最强的 C2（弯箭头 O_nuc → C2），同时 C2-O 键彻底断裂；因为仍具桥环屏蔽，C2 依然发生 100% 背面进攻瓦尔登翻转（甲基与 H2 同步向上方 +Y 翻转）！',
@@ -457,6 +464,7 @@ export const ch10EpoxideRingOpening: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '酸性路径产物', cue: '确认甲氧基连在 C2、羟基留在 C3，并和碱性产物对照。' },
           stageName: '酸催化产物：2-甲氧基-1-丙醇（亲核基连在取代基多的 C2）',
           description:
             '脱去质子再生 H⁺ 催化剂，生成 2-甲氧基-1-丙醇！甲氧基连接在取代基较多的仲碳 C2 上（且 C2 构型翻转），伯碳 C3 上保留伯醇羟基——区域选择性与碱催化完全相反，立体化学同为反式开环！',

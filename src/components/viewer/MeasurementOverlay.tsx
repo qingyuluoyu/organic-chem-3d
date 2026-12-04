@@ -10,16 +10,28 @@ interface MeasurementOverlayProps {
 export const MeasurementOverlay: React.FC<MeasurementOverlayProps> = ({ measurements }) => {
   return (
     <group>
-      {measurements.map((m) =>
-        m.type === 'distance' ? (
-          <DistanceItem key={m.key} item={m} />
-        ) : (
-          <AngleItem key={m.key} item={m} />
-        )
-      )}
+      {measurements.map(item => {
+        if (item.type === 'distance') return <DistanceItem key={item.key} item={item} />;
+        if (item.type === 'dihedral') return <DihedralItem key={item.key} item={item} />;
+        return <AngleItem key={item.key} item={item} />;
+      })}
     </group>
   );
 };
+
+function DihedralItem({ item }: { item: ComputedMeasurement }) {
+  const [, b, c] = item.points;
+  const [dx, dy, dz] = item.labelOffset ?? [0, 0.52, 0];
+  return (
+    <group>
+      <Line points={item.points} color="#7853ac" lineWidth={1.6} dashed dashSize={0.12} gapSize={0.08} />
+      <Html position={[(b[0] + c[0]) / 2 + dx, (b[1] + c[1]) / 2 + dy, (b[2] + c[2]) / 2 + dz]}
+        center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="measurement-badge" data-angle="true">{item.label} <strong>{item.valueText}</strong></div>
+      </Html>
+    </group>
+  );
+}
 
 const DistanceItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
   const [p1, p2] = item.points;
@@ -34,7 +46,7 @@ const DistanceItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
     <group>
       <Line
         points={[p1, p2]}
-        color="#34d399"
+        color="#218779"
         lineWidth={1.5}
         dashed
         dashSize={0.12}
@@ -45,12 +57,11 @@ const DistanceItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
       <Html
         position={labelPos}
         center
-        distanceFactor={8.5}
         zIndexRange={[8, 0]}
         style={{ pointerEvents: 'none' }}
       >
-        <div className="px-2 py-0.5 short-landscape:px-1.5 short-landscape:py-0.5 rounded-md bg-emerald-950/85 border border-emerald-500/50 text-[11px] short-landscape:text-[10px] short-landscape:leading-tight font-mono text-emerald-300 whitespace-nowrap shadow-lg backdrop-blur-sm">
-          <span className="text-emerald-400/80 mr-1">{item.label}:</span>
+        <div className="measurement-badge">
+          <span className="mr-1">{item.label}:</span>
           <span className="font-semibold">{item.valueText}</span>
         </div>
       </Html>
@@ -104,7 +115,7 @@ const AngleItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
     <group>
       <Line
         points={arcPoints}
-        color="#fbbf24"
+        color="#ac6620"
         lineWidth={1.8}
         transparent
         opacity={0.85}
@@ -112,12 +123,11 @@ const AngleItem: React.FC<{ item: ComputedMeasurement }> = ({ item }) => {
       <Html
         position={labelPos}
         center
-        distanceFactor={8.5}
         zIndexRange={[8, 0]}
         style={{ pointerEvents: 'none' }}
       >
-        <div className="px-2 py-0.5 short-landscape:px-1.5 short-landscape:py-0.5 rounded-md bg-amber-950/85 border border-amber-500/50 text-[11px] short-landscape:text-[10px] short-landscape:leading-tight font-mono text-amber-300 whitespace-nowrap shadow-lg backdrop-blur-sm">
-          <span className="text-amber-400/80 mr-1">{item.label}:</span>
+        <div className="measurement-badge" data-angle="true">
+          <span className="mr-1">{item.label}:</span>
           <span className="font-semibold">{item.valueText}</span>
         </div>
       </Html>

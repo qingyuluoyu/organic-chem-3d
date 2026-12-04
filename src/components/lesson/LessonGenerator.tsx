@@ -1,0 +1,291 @@
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { ArrowUpRight, Clipboard, FlaskConical, ImagePlus, ScanText, Sparkles, X } from 'lucide-react';
+import type { ReactionData, ReactionVariant } from '../../types/reaction';
+import {
+  createLocalLesson, findLessonReference, formatGeneratedLesson, generateModelLesson,
+  LESSON_EXAMPLE, type GeneratedLesson, type LessonInput, type LessonScene,
+} from '../../utils/lessonGeneration';
+import type { LessonApiConfig } from '../../utils/lessonModel';
+import { IMAGE_ACCEPT, prepareLessonImage, readLessonImage } from '../../utils/lessonImage';
+import { ChemicalEquation } from '../common/ChemicalEquation';
+import { LessonApiSettings } from './LessonApiSettings';
+
+interface GeneratorProps {
+  reaction: ReactionData;
+  variant?: ReactionVariant;
+  activeTime?: number;
+  api: LessonApiConfig | null;
+  onApiChange: (api: LessonApiConfig | null) => void;
+  result: GeneratedLesson | null;
+  onGenerate: (lesson: GeneratedLesson) => void;
+  onOpenScene: (scene: LessonScene, t?: number) => void;
+}
+
+const SOURCE_LABEL = { script: '剧本教案', equation: '方程式读写教案', inquiry: '探究教案', model: '模型生成教案' };
+
+export function LessonGenerator({ reaction, variant, activeTime, api, onApiChange, result, onGenerate, onOpenScene }: GeneratorProps) {
+  const [topic, setTopic] = useState(result?.input.topic ?? '');
+  const [audience, setAudience] = useState<LessonInput['audience']>(result?.input.audience ?? '高中');
+  const [minutes, setMinutes] = useState(result?.input.minutes ?? 10);
+  const [working, setWorking] = useState(false);
+  const [imageWork, setImageWork] = useState<'loading' | 'reading'>();
+  const [image, setImage] = useState('');
+  const [imageMessage, setImageMessage] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [error, setError] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
+  const request = useRef<AbortController>();
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const topicField = useRef<HTMLTextAreaElement>(null);
+  const imageField = useRef<HTMLInputElement>(null);
+  const showNewResult = useRef(false);
+  const busy = working || Boolean(imageWork);
+
+  useEffect(() => () => {
+    const controller = request.current;
+    request.current = undefined;
+    controller?.abort();
+  }, []);
+
+  useEffect(() => {
+    if (result && showNewResult.current) {
+      showNewResult.current = false;
+      resultHeading.current?.focus();
+    }
+  }, [result]);
+
+  async function generate(useModel: boolean) {
+    const cleaned = topic.trim();
+    if (cleaned.length < 2 || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setWorking(true);
+    setError('');
+    setCopyStatus('');
+    const timeout = window.setTimeout(() => controller.abort(), 26_000);
+    const input = { topic: cleaned, audience, minutes };
+    try {
+      const reference = await findLessonReference(cleaned, reaction, variant);
+      if (request.current !== controller) return;
+      const next = useModel && api
+        ? await generateModelLesson(api, input, reference, controller.signal)
+        : createLocalLesson(input, reference);
+      if (request.current !== controller) return;
+      showNewResult.current = true;
+      onGenerate(next);
+    } catch (reason) {
+      if (request.current !== controller) return;
+      setError(controller.signal.aborted ? '生成超时。你可以重试或选择本地生成。'
+        : reason instanceof TypeError ? '连接模型失败，请检查接口，或选择本地生成。'
+        : reason instanceof Error ? reason.message : '暂时无法生成教案。');
+    } finally {
+      window.clearTimeout(timeout);
+      if (request.current === controller) {
+        request.current = undefined;
+        setWorking(false);
+      }
+    }
+  }
+
+  async function loadImage(file: File) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setImageWork('loading');
+    setImageError('');
+    setImageMessage('');
+    try {
+      const next = await prepareLessonImage(file);
+      if (request.current === controller) setImage(next);
+    } catch (reason) {
+      if (request.current === controller) setImageError(reason instanceof Error ? reason.message : '无法打开所选图片。');
+    } finally {
+      if (request.current === controller) {
+        request.current = undefined;
+        setImageWork(undefined);
+      }
+    }
+  }
+
+  async function recognizeImage() {
+    if (!api || !image || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setImageWork('reading');
+    setImageError('');
+    setImageMessage('');
+    const timeout = window.setTimeout(() => controller.abort(), 30000);
+    try {
+      const { transcription, review } = await readLessonImage(api, image, controller.signal);
+      if (request.current !== controller) return;
+      setTopic(transcription);
+      const multiple = transcription.includes('\n') ? ' 有多条内容时请保留本次要讲的一条。' : '';
+      setImageMessage('已填入输入框。请核对下标、系数和电荷。' + multiple + (review ? ' ' + review : ''));
+      requestAnimationFrame(() => topicField.current?.focus());
+    } catch (reason) {
+      if (request.current !== controller) return;
+      setImageError(controller.signal.aborted ? '图片识别超时，请重试。'
+        : reason instanceof TypeError ? '无法连接识图接口，请核对地址或参考图片手动输入。'
+        : reason instanceof Error ? reason.message : '图片识别失败。');
+    } finally {
+      window.clearTimeout(timeout);
+      if (request.current === controller) {
+        request.current = undefined;
+        setImageWork(undefined);
+      }
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void generate(Boolean(api));
+  }
+
+  async function copyResult() {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(formatGeneratedLesson(result));
+      setCopyStatus('已复制教案');
+    } catch {
+      setCopyStatus('无法访问剪贴板，请选择教案文字复制。');
+    }
+  }
+
+  return (
+    <div className="lesson-stack lesson-generator">
+      <form className="lesson-generator-form" onSubmit={submit}>
+        <label htmlFor="lesson-topic">反应式或反应描述</label>
+        <textarea
+          id="lesson-topic"
+          ref={topicField}
+          value={topic}
+          rows={4}
+          maxLength={800}
+          disabled={busy}
+          onChange={event => setTopic(event.target.value)}
+          placeholder="输入反应式、反应名称，或描述想讲的内容"
+        />
+        <div className="lesson-example-actions">
+          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => setTopic(variant?.equation ?? reaction.equation)}>用当前反应</button>
+          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => setTopic('乙烯加氢')}>试试乙烯加氢</button>
+          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => setTopic(LESSON_EXAMPLE)}>E2 示例</button>
+        </div>
+        <div className="lesson-image">
+          <input ref={imageField} type="file" accept={IMAGE_ACCEPT} hidden onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file) void loadImage(file);
+          }} />
+          <div className="lesson-example-actions">
+            <button className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => imageField.current?.click()}>
+              <ImagePlus size={15} />{imageWork === 'loading' ? '正在打开…' : image ? '更换图片' : '添加反应图片'}
+            </button>
+            {image && <button type="button" className="lesson-text-button" disabled={busy} onClick={() => {
+              setImage('');
+              setImageMessage('');
+              setImageError('');
+            }}><X size={14} />移除图片</button>}
+          </div>
+          {image && <>
+            <img className="lesson-image-preview" src={image} alt="待核对的化学反应原图" />
+            {api && <button className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => void recognizeImage()}>
+              <ScanText size={15} />{imageWork === 'reading' ? '正在识别…' : '识别到输入框'}
+            </button>}
+            <p className="lesson-generator-note">{api ? '识别时仅将所选图片发往自定义 API，请使用支持图片的模型。' : '可对照预览手动输入，或在下方配置支持图片的自定义 API。'}</p>
+          </>}
+          {imageMessage && <p className="lesson-image-message" role="status">{imageMessage}</p>}
+          {imageError && <p className="lesson-api-error" role="alert">{imageError}</p>}
+        </div>
+        <div className="lesson-generator-options">
+          <label>学段
+            <select value={audience} disabled={busy} onChange={event => setAudience(event.target.value === '大学' ? '大学' : '高中')}>
+              <option>高中</option><option>大学</option>
+            </select>
+          </label>
+          <label>课时
+            <select value={minutes} disabled={busy} onChange={event => setMinutes(Number(event.target.value))}>
+              <option value={10}>10 分钟</option><option value={20}>20 分钟</option><option value={45}>45 分钟</option>
+            </select>
+          </label>
+        </div>
+        <div className="lesson-generator-actions">
+          <button className="workspace-button lesson-generate-button" type="submit" disabled={busy || topic.trim().length < 2}>
+            <Sparkles size={15} />{working ? '正在生成…' : api ? '用模型生成' : '生成教案'}
+          </button>
+          {api && <button type="button" className="lesson-text-button" disabled={busy || topic.trim().length < 2} onClick={() => void generate(false)}>本地生成</button>}
+        </div>
+        {error && <p className="lesson-api-error" role="alert">{error}</p>}
+        <p className="lesson-generator-note">图片、教案与生成的 3D 示意仅保留在当前页面。</p>
+      </form>
+
+      {!busy && <LessonApiSettings api={api} onChange={onApiChange} action="用模型生成时，反应描述和相应剧本资料会发往所填接口。" />}
+
+      {result && (
+        <GeneratedDraft result={result} heading={resultHeading} copyStatus={copyStatus}
+          activeTime={result.scene?.reactionId === reaction.id && result.scene?.variantId === variant?.id ? activeTime : undefined}
+          onCopy={() => void copyResult()} onOpenScene={onOpenScene} />
+      )}
+    </div>
+  );
+}
+
+function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onOpenScene }: {
+  result: GeneratedLesson;
+  heading: RefObject<HTMLHeadingElement>;
+  copyStatus: string;
+  activeTime?: number;
+  onCopy: () => void;
+  onOpenScene: (scene: LessonScene, t?: number) => void;
+}) {
+  const { input, scene } = result;
+  const currentActivity = result.activities.findIndex(step => activeTime !== undefined && step.t === activeTime);
+  const discussionMinutes = Math.floor(input.minutes / 5);
+  return (
+    <article className="lesson-stack" aria-label="生成的教案">
+      <section className="lesson-brief">
+        <div className="lesson-brief-line"><FlaskConical size={15} /><span>{SOURCE_LABEL[result.source]}</span></div>
+        <h2 ref={heading} tabIndex={-1} className="lesson-result-title">{result.title}</h2>
+        <p>{input.audience} · {input.minutes} 分钟</p>
+        {result.equation && <div className="lesson-generated-equation"><ChemicalEquation equation={result.equation} /></div>}
+        <div className="lesson-example-actions">
+          <button className="workspace-button lesson-copy" type="button" onClick={onCopy}><Clipboard size={14} />复制教案</button>
+          {scene && <button className="lesson-text-button" type="button" onClick={() => onOpenScene(scene)}>{scene.reaction ? '打开 3D 示意' : '打开 3D 剧本'}<ArrowUpRight size={13} /></button>}
+        </div>
+        {result.sceneMessage && <p className="lesson-image-message">{result.sceneMessage}</p>}
+        {copyStatus && <p role="status">{copyStatus}</p>}
+      </section>
+      <section className="inspector-section lesson-section">
+        <h3>教学目标</h3>
+        <ul>{result.goals.map((goal, index) => <li key={index}>{goal}</li>)}</ul>
+      </section>
+      <section className="inspector-section lesson-section">
+        <div className="lesson-section-heading"><h3>课堂导入</h3><small>{discussionMinutes} 分钟</small></div>
+        <p>{result.opening}</p>
+      </section>
+      <section className="inspector-section lesson-section">
+        <div className="lesson-section-heading"><h3>教学过程</h3><small>{input.minutes - discussionMinutes * 2} 分钟</small></div>
+        <ol className="lesson-generated-steps">
+          {result.activities.map(({ title, description, t }, index) => (
+            <li key={index}>
+              {scene && t !== undefined ? <button className="lesson-scene-step" type="button"
+                aria-label={'定位「' + title + '」'} aria-current={index === currentActivity ? 'step' : undefined} onClick={() => onOpenScene(scene, t)}>
+                <span><strong>{index + 1}. {title}</strong><small>{description}</small></span><ArrowUpRight size={15} />
+              </button> : <><strong>{index + 1}. {title}</strong><p>{description}</p></>}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="inspector-section lesson-section">
+        <div className="lesson-section-heading"><h3>课堂检查</h3><small>{discussionMinutes} 分钟</small></div>
+        <p>{result.checkpoint.question}</p>
+        <details className="step-explanation"><summary>查看参考答案</summary><p>{result.checkpoint.answer}</p></details>
+      </section>
+      {result.notes.length > 0 && (
+        <section className="inspector-section lesson-section">
+          <h3>备课提示</h3>
+          <ul>{result.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
+        </section>
+      )}
+    </article>
+  );
+}

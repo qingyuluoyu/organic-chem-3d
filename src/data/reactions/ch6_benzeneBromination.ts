@@ -106,6 +106,7 @@ export const ch6BenzeneBromination: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '活化溴分子', cue: '定位 FeBr₃ 接近 Br₂ 的一端，并辨认朝向苯环的另一端。' },
       stageName: '反应物靠近：Lewis 酸 FeBr₃ 极化活化 Br₂',
       description:
         '由于苯环具有 150 kJ/mol 的高芳香共振能，单靠 Br₂ 无法与苯直接加成或取代。加入缺电子催化剂 FeBr₃ 后，Fe 与 Br₂ 配位形成强极化络合物 Br₁(δ⁺)-Br₂(δ⁻)-FeBr₃，产生强亲电物种进攻苯环上方 π 电子云。',
@@ -141,6 +142,7 @@ export const ch6BenzeneBromination: ReactionData = {
     },
     {
       t: 0.3,
+      teaching: { title: '建立 C–Br 键 ‡', cue: '观察苯环上的一个碳开始与溴成键，比较其几何与相邻碳。', kind: 'transition' },
       stageName: '慢步亲电进攻过渡态 TS1（决速步 · 芳香性破坏）',
       description:
         '加成—消除机理的第一步（决速步）：苯环 [C1, C2] π 电子进攻亲电的 Br₁，同时 Br₁-Br₂ 键异裂生成 [FeBr₄]⁻ 并向苯环右侧外围移开。由于破坏了闭合 6π 芳香体系，此步活化能最高（E = 86）。',
@@ -178,6 +180,7 @@ export const ch6BenzeneBromination: ReactionData = {
     },
     {
       t: 0.55,
+      teaching: { title: 'σ-络合物', cue: '确认被取代的环碳同时连着 H 和 Br，再观察它偏离环面的方向。', kind: 'intermediate' },
       stageName: 'σ-络合物中间体 (Wheland Intermediate · 正电荷离域)',
       description:
         '形成关键的环己二烯基正离子（σ-络合物 / Arenium Ion）！进攻点 C1 变为 sp³ 四面体（Br₁ 向上翘起 +Y、原 H₁ 向下弯折 -Y，张角 109.5°），打断环状共轭；其余五碳 C2~C6 的 2p 轨道组成 4π 五中心离域体系（正电荷集中于邻/对位 C2, C4, C6）。同时 [FeBr₄]⁻ 沿苯环右侧外部绕行至环下方准备夺质子！',
@@ -218,6 +221,7 @@ export const ch6BenzeneBromination: ReactionData = {
     },
     {
       t: 0.8,
+      teaching: { title: '脱质子 ‡', cue: '沿电子箭头跟踪同一环碳上的 H 离开，以及电子回到环的位置。', kind: 'transition' },
       stageName: '快步脱质子过渡态 TS2（消除 H⁺ 恢复芳香性）',
       description:
         '为什么苯发生亲电取代而不是像烯烃那样加成 Br⁻？因为若加成 Br⁻ 将永久丧失芳香稳定能，而由 [FeBr₄]⁻ 从下方夺取质子 H₁（弯箭头 Br₂ → H₁）并使 C1-H₁ 电子对回流成大 π 键（弯箭头 [C1, H₁] → [C1, C2]），能瞬间恢复高稳定的 6π 芳香体系，活化能极低！',
@@ -255,6 +259,7 @@ export const ch6BenzeneBromination: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '恢复芳香性', cue: '确认环面恢复近似平面，比较反应前后该位置的 H 和 Br。' },
       stageName: '芳香性恢复产物：平面溴苯 + HBr + FeBr₃',
       description:
         '脱质子完成！C1 重新恢复 sp² 平面构型（C1-Br₁ 共处于苯环水平面内），闭合 6π 芳香共轭体系完全重建，释放出气体副产物 HBr，Lewis 酸催化剂 FeBr₃ 再生进入下一轮催化循环。',

@@ -133,6 +133,7 @@ export const ch11ConjugateAddition: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '选择羰基碳', cue: '在共轭链上区分羰基碳 C1 与 β-碳 C3，并观察有机锂面向哪一个。' },
           stageName: '反应物靠近：强极性硬亲核试剂 CH₃Li 对准羰基碳 C1',
           description:
             's-trans 丙烯醛具有四原子共轭 π 体系（C3=C2-C1=O₁），拥有两个亲电位点：带最多正电荷的硬亲电中心羰基碳 C1，以及 LUMO 轨道系数较大的软亲电中心 β-碳 C3。根据 HSAB（软硬酸碱）理论，电荷高度集中的硬亲核试剂 CH₃Li 受库仑电荷控制，优先靠近正电性最强的羰基碳 C1！',
@@ -182,6 +183,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 0.38,
+          teaching: { title: '1,2-加成 ‡', cue: '确认甲基直接与 C1 成键，观察羰基 π 电子移向氧。', kind: 'transition' },
           stageName: '1,2-亲核进攻过渡态 TS1（羰基碳选择性加成）',
           description:
             'C_me–Li 强极性键的成键电子沿 107° Bürgi–Dunitz 轨迹直接进攻羰基碳 C1（弯箭头 [C_me, Li] → C1），C1=O₁ π 键异裂（弯箭头 [C1, O₁] → O₁），右侧 C2=C3 碳碳双键完全保留不受影响！',
@@ -228,6 +230,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 0.65,
+          teaching: { title: '锂烷氧化物', cue: '确认新甲基处在原羰基碳上，并检查远端 C=C 是否保留。', kind: 'intermediate' },
           stageName: '锂烷氧化物中间体（不可逆直接加成）',
           description:
             '由于甲基锂加成放热剧烈且不可逆，生成稳定的四面体锂烷氧化物中间体！接下来在第二步后处理中加入稀酸 H₃O⁺ 水解质子化。',
@@ -273,6 +276,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 0.82,
+          teaching: { title: '水解质子化 ‡', cue: '看氢怎样移到烷氧基氧，同时定位仍存在的远端双键。', kind: 'transition' },
           stageName: '酸性水解质子化过渡态 TS2',
           description: '烷氧负离子 O₁⁻ 从 H₃O⁺ 夺取质子转化为中性羟基。',
           energy: 50,
@@ -318,6 +322,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '1,2-加成产物', cue: '找出羟基与新增甲基所在的同一碳，再切换共轭加成作对比。' },
           stageName: '1,2-直接加成产物：3-丁烯-2-醇（烯丙型仲醇）',
           description:
             '水解完成，高选择性地得到 1,2-加成产物 3-丁烯-2-醇！硬亲核试剂 RLi 专一性地进攻硬亲电中心 C1，保留了 C2=C3 碳碳双键。切换上方条件查看软亲核试剂二甲基铜锂的 1,4-共轭加成！',
@@ -369,6 +374,7 @@ export const ch11ConjugateAddition: ReactionData = {
       keyframes: [
         {
           t: 0.0,
+          teaching: { title: '选择 β-碳', cue: '找到离羰基较远的烯碳 C3，观察铜锂试剂朝向这一个位置。' },
           stageName: '反应物靠近：软亲核试剂 (CH₃)₂CuLi 对准软亲电位点 β-碳 C3',
           description:
             '二烷基铜锂（Gilman 试剂）中 C–Cu 键极性远小于 C–Li 键，且铜拥有易极化的 3d 电子，属于典型的「软亲核试剂」！受前线分子轨道（HOMO–LUMO）相互作用主导，它选择性地从右下方靠近共轭体系末端软亲电中心 β-碳 C3。',
@@ -425,6 +431,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 0.34,
+          teaching: { title: '1,4-加成 ‡', cue: '沿共轭链跟踪三处电子位移，确认新的 C–C 键在 β 位形成。', kind: 'transition' },
           stageName: '1,4-共轭加成过渡态 TS1（电子沿共轭链传至羰基氧）',
           description:
             '三条双电子弯箭头沿共轭链协同传递：甲基转移至端基 β-碳 C3（[C_me1, Cu] → C3），π 电子向内移动形成 C2=C1 双键（[C3, C2] → [C2, C1]），并将负电荷推向电负性最大的羰基氧 O₁（[C1, O₁] → O₁）！中性副产物 CH₃Cu 退向右下外围。',
@@ -480,6 +487,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 0.58,
+          teaching: { title: '共轭烯醇盐', cue: '找出新增甲基的连接点，观察原羰基与邻位双键的变化。', kind: 'intermediate' },
           stageName: '共轭烯醇负离子中间体 (Enolate Intermediate)',
           description:
             '生成共振稳定的烯醇负离子中间体 CH₃CH₂-CH=CH-O⁻！此时形式上是甲基加在 C3、负电荷落在 O₁ 的 1,4-加成物；后处理加入稀酸 H₃O⁺ 准备进行质子化与烯醇—醛互变异构。',
@@ -533,6 +541,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 0.8,
+          teaching: { title: '质子化与互变 ‡', cue: '跟踪质子进入的位置及 C=O 重新形成的过程。', kind: 'transition' },
           stageName: '烯醇质子化与互变异构过渡态 TS2（H⁺ 上方圆弧转移）',
           description:
             '烯醇不稳定（C=O 双键键能远高于 C=C 双键），在酸水中迅速互变异构为饱和醛：质子经分子平面正上方（+Y = +1.45 Å）圆弧走廊转移至 α-碳 C2，同时 O₁ 孤对电子回流重建 C1=O₁ 羰基双键！',
@@ -589,6 +598,7 @@ export const ch11ConjugateAddition: ReactionData = {
         },
         {
           t: 1.0,
+          teaching: { title: '1,4-加成产物', cue: '确认醛羰基恢复，并检查原来的烯键是否仍然存在。' },
           stageName: '1,4-共轭加成产物：正丁醛 (CH₃CH₂CH₂CHO)',
           description:
             '互变异构完成！生成饱和醛——正丁醛：甲基连接在 β-碳 C3 上，α-碳 C2 结合一个氢原子变为 sp³ 亚甲基，羰基 C1=O₁ 重新恢复平面双键（总结果等效于在 C2=C3 双键两端发生加成，故亦称共轭加成 / Michael 型加成）。',

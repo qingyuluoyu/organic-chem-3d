@@ -119,6 +119,7 @@ export const ch16ClaisenCondensation: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '识别亲核碳', cue: '找出烯醇盐的 α-碳以及第二分子酯的羰基碳。' },
       stageName: '反应物态：酯烯醇负离子 (HOMO) 亲核对准第二分子酯羰基',
       description:
         '在醇钠 CH₃ONa 作用下，一分子乙酸甲酯微量去质子化（pKa ≈ 25）生成亲核性的酯烯醇负离子。右上方烯醇盐 α-碳（C_nuc）携带高能 HOMO 轨道，沿 Bürgi–Dunitz 轨迹靠近左下方另一分子乙酸甲酯的缺电子羰基碳（C_el）。',
@@ -173,6 +174,7 @@ export const ch16ClaisenCondensation: ReactionData = {
     },
     {
       t: 0.28,
+      teaching: { title: '四面体中间体', cue: '确认两分子之间出现新的 C–C 键，观察受进攻的羰基碳变为四面体。', kind: 'intermediate' },
       stageName: '四面体烷氧负离子中间体（新 C—C 键建立）',
       description:
         '亲核加成完成，建立起关键的新碳-碳单键（C_el—C_nuc）！原酯羰基碳 C_el 重杂化为 sp³ 四面体烷氧负离子中间体，同时连接 O⁻、甲基、乙氧/甲氧羰基甲基以及待离去的 -OCH₃ 基团。',
@@ -228,6 +230,7 @@ export const ch16ClaisenCondensation: ReactionData = {
     },
     {
       t: 0.54,
+      teaching: { title: '产生 β-酮酸酯', cue: '跟踪离去的甲氧基，沿产物骨架找出被两个羰基夹住的碳。', kind: 'intermediate' },
       stageName: '消除 CH₃O⁻ 生成 β-酮酸酯：乙酰乙酸甲酯',
       description:
         '烷氧负离子 O⁻ 电子回流恢复酮羰基双键并推离甲氧负离子 CH₃O⁻，得到中性 β-酮酸酯（乙酰乙酸甲酯）！但请注意：前三步在热力学上整体不利且高度可逆，若反应停在此处平衡将倒向起始反应物！',
@@ -279,6 +282,7 @@ export const ch16ClaisenCondensation: ReactionData = {
     },
     {
       t: 0.78,
+      teaching: { title: '再夺取 α-H ‡', cue: '看离去后形成的甲氧基从两个羰基中间的位置夺走哪个氢。', kind: 'transition' },
       stageName: '推动平衡关键过渡态 TS‡：CH₃O⁻ 不可逆夺取双重活化 α-氢',
       description:
         '推动全反应进行到底的决胜步骤：乙酰乙酸甲酯亚甲基夹在酮羰基与酯羰基之间，该 α-氢酸性激增（pKa ≈ 11，比甲醇 pKa ≈ 15.5 强逾万倍）！离去的强碱 CH₃O⁻ 立即定量夺取这颗活泼 α-氢！',
@@ -337,6 +341,7 @@ export const ch16ClaisenCondensation: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '缩合后的烯醇盐', cue: '比较两个羰基与中央碳的连接，辨认同时形成的甲醇。' },
       stageName: '稳态产物：五中心共轭离域烯醇负离子 + 甲醇 (CH₃OH)',
       description:
         '不可逆酸碱反应放热将整个可逆缩合体系彻底拉向产物侧（能量降至最低谷 E = 12）！负电荷高度离域在平面 O—C—C—C—O 五原子共轭 π 体系上（实验中后处理加稀酸酸化即得游离 β-酮酸酯）。这也揭示了仅含 1 个 α-H 的酯（如异丁酸甲酯）用醇钠无法顺利缩合的根本原因！',

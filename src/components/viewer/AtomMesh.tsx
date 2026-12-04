@@ -8,12 +8,13 @@ import { ELEMENT_VISUALS } from '../../utils/elements';
 interface AtomMeshProps {
   atom: AtomDef;
   position: [number, number, number];
+  showMeasurements: boolean;
 }
 
 const HALO_AMBER = '#f59e0b';
 const HALO_GLOW = '#fde68a';
 
-export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position }) => {
+export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position, showMeasurements }) => {
   const visual = ELEMENT_VISUALS[atom.element];
   const radius = atom.radius ?? visual.radius;
   const isHighlighted = Boolean(atom.highlightColor || atom.showHalo);
@@ -37,7 +38,8 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position }) => {
     }
   });
 
-  const hasTextBadge = Boolean(atom.isotopeTag || atom.label);
+  const plainHydrogenLabel = atom.element === 'H' && /^H(?:[ₐ]|_[bc])?$/.test(atom.label ?? '');
+  const hasTextBadge = Boolean(atom.isotopeTag || (atom.label && (!plainHydrogenLabel || showMeasurements)));
 
   return (
     <group position={position}>
@@ -47,13 +49,19 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position }) => {
         <meshPhysicalMaterial
           color={color}
           emissive={emissive}
-          emissiveIntensity={isHighlighted ? 0.62 : 0.35}
-          roughness={isHighlighted ? 0.18 : 0.25}
-          metalness={isHighlighted ? 0.22 : 0.15}
-          clearcoat={0.72}
+          emissiveIntensity={isHighlighted ? 0.46 : 0.12}
+          roughness={isHighlighted ? 0.24 : 0.37}
+          metalness={isHighlighted ? 0.16 : 0.08}
+          clearcoat={0.52}
           clearcoatRoughness={0.18}
         />
       </mesh>
+      {atom.element === 'H' && !isHighlighted && (
+        <mesh>
+          <sphereGeometry args={[radius * 1.036, 32, 32]} />
+          <meshBasicMaterial color="#8194af" side={THREE.BackSide} />
+        </mesh>
+      )}
 
       {/* 纯 3D 实体同位素示踪发光光晕与圆环（导出透明背景 PNG 时完整保留，无需文字也能一眼识别） */}
       {(atom.showHalo || atom.highlightColor) && (
@@ -92,19 +100,18 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position }) => {
         <Html
           position={[0, radius + (isHighlighted ? 0.34 : 0.22), 0]}
           center
-          distanceFactor={8}
           zIndexRange={[8, 0]}
           style={{ pointerEvents: 'none' }}
         >
           {atom.isotopeTag ? (
-            <div className="px-1.5 py-0.5 short-landscape:leading-tight rounded-md bg-amber-950/90 border border-amber-400/75 text-[10px] font-mono font-bold text-amber-200 whitespace-nowrap shadow-[0_0_10px_rgba(245,158,11,0.4)]">
+            <div className="atom-badge" data-isotope="true">
               <span>{atom.isotopeTag}</span>
               {atom.label && (
-                <span className="ml-1 font-normal text-amber-300/90">{atom.label}</span>
+                <span className="ml-1 font-normal">{atom.label}</span>
               )}
             </div>
           ) : (
-            <div className="px-1.5 py-0.5 short-landscape:leading-tight rounded bg-slate-900/80 border border-slate-700/70 text-[10px] font-mono text-slate-200 whitespace-nowrap shadow-sm">
+            <div className="atom-badge">
               {atom.label}
             </div>
           )}

@@ -10,9 +10,8 @@ interface OrbitalMeshProps {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-// 波函数正负相位标准配色：正相位天青蓝 (+)，负相位玫瑰红 (-)
-const POSITIVE_PHASE_COLOR = '#38bdf8';
-const NEGATIVE_PHASE_COLOR = '#fb7185';
+const POSITIVE_PHASE_COLOR = '#237cc4';
+const NEGATIVE_PHASE_COLOR = '#8652cd';
 
 export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition }) => {
   const quaternion = useMemo(() => {
@@ -51,7 +50,7 @@ export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition 
         <meshPhysicalMaterial
           color={posColor}
           emissive={posColor}
-          emissiveIntensity={0.28}
+          emissiveIntensity={0.12}
           transparent
           opacity={orbital.opacity * 0.52}
           roughness={0.15}
@@ -67,7 +66,7 @@ export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition 
         <meshPhysicalMaterial
           color={negColor}
           emissive={negColor}
-          emissiveIntensity={0.28}
+          emissiveIntensity={0.12}
           transparent
           opacity={orbital.opacity * (isHybrid ? 0.38 : 0.52)}
           roughness={0.15}
@@ -83,15 +82,10 @@ export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition 
           <Html
             position={[0, topOffset + topScale[1] * 0.65, 0]}
             center
-            distanceFactor={9}
             zIndexRange={[8, 0]}
             style={{ pointerEvents: 'none' }}
           >
-            <span
-              className={`text-[11px] font-bold font-mono select-none drop-shadow ${
-                posSign === '+' ? 'text-sky-300' : 'text-rose-300'
-              }`}
-            >
+            <span className="orbital-badge" data-positive={posSign === '+'}>
               {posSign}
             </span>
           </Html>
@@ -99,15 +93,10 @@ export const OrbitalMesh: React.FC<OrbitalMeshProps> = ({ orbital, atomPosition 
             <Html
               position={[0, bottomOffset - bottomScale[1] * 0.65, 0]}
               center
-              distanceFactor={9}
               zIndexRange={[8, 0]}
               style={{ pointerEvents: 'none' }}
             >
-              <span
-                className={`text-[11px] font-bold font-mono select-none drop-shadow ${
-                  negSign === '+' ? 'text-sky-300' : 'text-rose-300'
-                }`}
-              >
+              <span className="orbital-badge" data-positive={negSign === '+'}>
                 {negSign}
               </span>
             </Html>

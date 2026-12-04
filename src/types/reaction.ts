@@ -38,11 +38,20 @@ export interface BasicTeachingInfo {
   simplifiedSteps: string[];
 }
 
+export interface TeachingNote {
+  title: string;
+  cue: string;
+  kind?: 'transition' | 'intermediate';
+}
+
+export type MeasurementType = 'distance' | 'angle' | 'dihedral';
+
 export interface Keyframe {
   t: number; // 0 到 1 之间的归一化时间点
   stageName: string; // 如 "反应物靠近" | "五配位过渡态 (TS)" | "产物（构型翻转）"
   description: string;
   energy: number; // 对应势能面高度 (0~100)
+  teaching?: TeachingNote;
   positions: Record<string, [number, number, number]>; // 每个原子 id 的 3D 坐标
   bonds: Array<{
     from: string;
@@ -68,8 +77,8 @@ export interface Keyframe {
     opacity: number;
   }>;
   measurements?: Array<{
-    type: 'distance' | 'angle';
-    atomIds: string[]; // distance 传 2 个，angle 传 3 个
+    type: MeasurementType;
+    atomIds: string[]; // distance 传 2 个，angle 传 3 个，dihedral 传 4 个
     label?: string;    // 如 "C-Br 键长" | "H-C-H 键角"
     activeRange?: [number, number]; // 可选：仅在指定 t 区间显示该测量标注
     labelOffset?: [number, number, number]; // 可选：微调 3D 标注标签偏移量防重叠
@@ -100,7 +109,8 @@ export type MechanismType =
   | '重排反应'
   | '羰基亲核加成'
   | '亲核酰基取代'
-  | '碳负离子反应';
+  | '碳负离子反应'
+  | '键连变化示意';
 
 export interface ReactionData {
   id: string;
@@ -111,6 +121,7 @@ export interface ReactionData {
   equationNote?: string;   // 如 "溴甲烷 + 氢氧根 ──▶ 甲醇（构型翻转） + 溴负离子"
   mechanismType: MechanismType;
   atoms: AtomDef[];
+  schematic?: boolean;           // 依据两端结构生成的教学示意
   cameraDistance?: number;        // 可选：针对大分子体系自定义默认相机距离
   cameraTargetY?: number;         // 可选：自定义默认相机注视中心高度 Y
   keyframes?: Keyframe[];         // 单路径反应直接用这个

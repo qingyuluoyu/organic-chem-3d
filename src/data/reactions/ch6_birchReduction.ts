@@ -151,6 +151,7 @@ export const ch6BirchReduction: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '平面苯环', cue: '沿环依次找出六个碳，记下两次将接受质子的环位。' },
       stageName: '反应物靠近：平面苯环与 2 Na + 2 CH₃CH₂OH',
       description:
         '苯具有高度稳定的 6π 闭合芳香共轭体系（碳碳键长均等 1.40 Å）。在液氨中用金属钠与弱质子源乙醇（CH₃CH₂OH）处理时，两分子乙醇对称分布于苯环 C1 与 C4 两侧上方，通过分步单电子转移—质子化实现温和的 1,4-还原。',
@@ -196,6 +197,7 @@ export const ch6BirchReduction: ReactionData = {
     },
     {
       t: 0.25,
+      teaching: { title: '首次单电子转移', cue: '打开电子箭头，从钠追踪电子进入芳环的位置。', kind: 'intermediate' },
       stageName: '第一步单电子转移：生成苯自由基负离子',
       description:
         'Na₁ 向苯环最低未占反键轨道（LUMO）转移一个电子（鱼钩半箭头 Na₁ → C1）！生成的苯自由基负离子中，负电荷与未成对单电子为减小库仑静电排斥，主要分居在对位 C1 与 C4 的 2p 轨道上。',
@@ -242,6 +244,7 @@ export const ch6BirchReduction: ReactionData = {
     },
     {
       t: 0.5,
+      teaching: { title: '首次质子化', cue: '跟踪乙醇提供的第一个 H，并观察得到氢的环碳离开共轭平面。', kind: 'intermediate' },
       stageName: '第一次质子化：生成环己二烯基自由基 + C₂H₅ONa',
       description:
         'C1 夺取乙醇质子后重杂化为 109.5° sp³ 四面体（原芳氢向下弯折 -Y，新氢连在上方 +Y），脱去质子的乙氧基负离子与 Na₁⁺ 结合生成第一分子乙醇钠（CH₃CH₂ONa）移向右上方。',
@@ -289,6 +292,7 @@ export const ch6BirchReduction: ReactionData = {
     },
     {
       t: 0.75,
+      teaching: { title: '第二次单电子转移', cue: '对照第一次给电子，观察第二个电子进入质子化后的环。', kind: 'intermediate' },
       stageName: '第二步单电子转移：生成戊二烯型碳负离子',
       description:
         'Na₂ 将第二个电子转移至对位 C4（鱼钩半箭头 Na₂ → C4），生成离域戊二烯型碳负离子！由于中间碳 C4 上的 HOMO 电子云密度最高，紧接着的动力学质子化专一性地发生在 C4 位。',
@@ -335,6 +339,7 @@ export const ch6BirchReduction: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '1,4-环己二烯', cue: '数出两根剩余双键，确认它们之间隔着饱和环碳。' },
       stageName: '产物态：非共轭 1,4-环己二烯 + 2 C₂H₅ONa',
       description:
         '对位 C4 完成质子化并转为 109.5° sp³ 四面体亚甲基，专一性地得到非共轭 1,4-环己二烯（孤立双键位于 C2=C3 与 C5=C6，键长 1.34 Å）及两分子结构对称完整的乙醇钠（CH₃CH₂ONa）！',

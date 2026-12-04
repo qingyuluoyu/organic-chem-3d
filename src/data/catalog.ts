@@ -2,7 +2,7 @@ import { ChapterNode } from '../types/reaction';
 
 /**
  * 王积涛《有机化学（第三版）》上下册完整交互目录树（第 1～11 章 + 下册第 14～16 章）
- * 所有 30 个条目均已绑定独立严谨的 3D 动态剧本模型（100% available，零占位状态）
+ * 已开放条目均绑定独立的 3D 动态剧本。
  */
 export const TEXTBOOK_CHAPTERS: ChapterNode[] = [
   {
@@ -169,12 +169,19 @@ export const TEXTBOOK_CHAPTERS: ChapterNode[] = [
   {
     chapter: 8,
     title: '第八章 卤代烃',
-    subtitle: 'SN2 双分子亲核取代与瓦尔登翻转',
+    subtitle: 'SN2 背面进攻与 E2 反式共平面消去',
     items: [
       {
         id: 'ch8-sn2',
-        title: 'SN2 双分子亲核取代（瓦尔登翻转）',
+        title: 'SN2 双分子亲核取代',
         textbookSection: '第8章 8.4.1节',
+        mechanismType: '亲核取代与消除',
+        available: true,
+      },
+      {
+        id: 'ch8-e2',
+        title: 'E2 双分子消去（溴乙烷 → 乙烯）',
+        textbookSection: '第8章 · 消去反应专题',
         mechanismType: '亲核取代与消除',
         available: true,
       },

@@ -38,6 +38,7 @@ export const ch3SimmonsSmith: ReactionData = {
   keyframes: [
     {
       t: 0,
+      teaching: { title: '类卡宾靠近', cue: '定位类卡宾的亚甲基碳，观察它从烯烃的哪一面靠近双键。' },
       stageName: '反应物靠近：类卡宾 I-CH₂-ZnI 接近反-2-丁烯平面',
       description:
         'CH₂I₂ 与 Zn-Cu 偶在乙醚中生成有机锌类卡宾试剂（I-CH₂-ZnI，并非游离卡宾）。该试剂携带亲电性与亲核性双重特征的亚甲基碳从反-2-丁烯双键正上方接近；底物两个甲基分别位于双键平面前侧（+Z）和后侧（-Z），呈标准反式（trans）构型。',
@@ -102,6 +103,7 @@ export const ch3SimmonsSmith: ReactionData = {
     },
     {
       t: 0.5,
+      teaching: { title: '三元环成键 ‡', cue: '找出亚甲基两侧正在形成的两根 C–C 键，比较它们出现的时机。', kind: 'transition' },
       stageName: '一步协同蝴蝶型三元环过渡态 (Butterfly TS‡)',
       description:
         '不经历碳正离子或双自由基中间体！C2=C3 π 电子进攻类卡宾碳空轨道，同时 C-Zn / C-I 成键电子反馈回烯烃碳原子（两条双电子弯箭头同步环流），I 原子向 Zn 迁移结合为 ZnI₂。一步协同机理决定了亚甲基严格从双键同一侧完成顺式立体专一性加成！',
@@ -167,6 +169,7 @@ export const ch3SimmonsSmith: ReactionData = {
     },
     {
       t: 1,
+      teaching: { title: '环丙烷产物', cue: '沿新三元环观察两个甲基在环面两侧的位置，与反式烯烃对照。' },
       stageName: '产物态：反-1,2-二甲基环丙烷 + ZnI₂',
       description:
         '两个新 C-C σ 键同步闭合形成三元环丙烷骨架（环内角 60.0°，香蕉键弯曲重叠），无机副产物 ZnI₂ 离去。由于顺式立体专一性加成且无重排，原反-2-丁烯的两个甲基依然严格处于环丙烷平面的异侧（一前一后），100% 得到反-1,2-二甲基环丙烷！',

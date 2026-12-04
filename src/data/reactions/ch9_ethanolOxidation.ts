@@ -105,6 +105,7 @@ export const ch9EthanolOxidation: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '定位两颗氢', cue: '在乙醇上分别找出 O–H 的氢和连在羟基碳上的 α-H。' },
       stageName: '反应物态：乙醇靠近受热活化的 Cu=O 催化表面',
       description:
         '铜丝在空气中加热先与 O₂ 生成黑色 CuO 表面活性位点。乙醇分子中连接羟基的碳称为 α-碳（C1，sp³ 四面体构型，连有两个 α-H）。为什么伯醇能氧化为醛而叔醇不能？关键就在于是否存在可脱去的 α-H！',
@@ -148,6 +149,7 @@ export const ch9EthanolOxidation: ReactionData = {
     },
     {
       t: 0.26,
+      teaching: { title: '对准活性氧', cue: '观察两颗氢怎样同时朝向模型中的催化表面活性氧。' },
       stageName: '催化吸附配位：羟基 H 与 α-H 定向对准活性氧',
       description:
         '乙醇分子吸附到受热 Cu=O 活性中心附近，羟基上的 H_oh 与 α-碳上的 H_a1 构成六元环状过渡取向，共同指向碱性/亲核性的晶格活性氧 O_cat。',
@@ -197,6 +199,7 @@ export const ch9EthanolOxidation: ReactionData = {
     },
     {
       t: 0.52,
+      teaching: { title: '脱双氢 ‡', cue: '对照两根拉长的旧键，定位开始形成的乙醛 C=O 双键。', kind: 'transition' },
       stageName: '协同脱氢过渡态 TS：断裂 O—H 与 α-C—H 键、形成 C=O 双键',
       description:
         '决速步过渡态：乙醇的 O—H 键与 α-C—H 键同步拉长断裂！成键电子流向 C1—O1 之间形成 π 键（键长由 1.42 Å 向 1.22 Å 收缩），脱下的两个氢原子转移至活性氧 O_cat 上，同时将电子归还给铜原子使其由 +2 价还原为 0 价单质 Cu。',
@@ -248,6 +251,7 @@ export const ch9EthanolOxidation: ReactionData = {
     },
     {
       t: 0.78,
+      teaching: { title: '乙醛与水解吸', cue: '从活性氧一侧追踪水的离开，再找出已变平的羰基碳。' },
       stageName: '乙醛 C=O 双键成型与 H₂O 解吸',
       description:
         '两个氢原子完全脱离乙醇骨架并与活性氧结合成 H₂O！α-碳 C1 重杂化为 120° sp² 平面三角形构型，与氧原子形成稳固的 C=O 羰基双键（乙醛 CH₃CHO），右侧黑色 CuO 还原为亮紫红色金属铜 Cu。',
@@ -295,6 +299,7 @@ export const ch9EthanolOxidation: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '分离产物', cue: '分别辨认乙醛、水和再生的铜位点，并检查乙醛的 C=O 双键。' },
       stageName: '产物态：平面乙醛 (CH₃CHO) + 水 (H₂O) + 再生铜催化剂 (Cu)',
       description:
         '催化氧化完成！左侧生成具有刺激性气味的乙醛（CH₃CHO，醛基 -CHO 为标准 120° 平面构型，C=O 键长 1.22 Å），右下方释放副产物水分子（H₂O），右上方再生的紫红色单质 Cu 可被 O₂ 再次氧化为 CuO 循环催化。',

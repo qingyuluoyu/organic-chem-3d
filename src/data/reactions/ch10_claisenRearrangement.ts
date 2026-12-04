@@ -74,6 +74,7 @@ export const ch10ClaisenRearrangement: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '醚链预组织', cue: '沿苯基氧与烯丙基链寻找六元排列，标记将连到苯环的端碳。' },
       stageName: '反应物：烯丙基苯基醚（椅式预备构象）',
       description:
         '烯丙基苯基醚受热（~200℃）无需任何酸碱催化剂即可发生分子内重排。氧原子连在苯环 C1 上，烯丙基链（O-Cα-Cβ=Cγ）向上折回至邻位 C2 正上方（+Y），摆好六元环椅式周环反应预备构象。',
@@ -120,6 +121,7 @@ export const ch10ClaisenRearrangement: ReactionData = {
     },
     {
       t: 0.42,
+      teaching: { title: '六元重排 ‡', cue: '沿电子箭头比较断开的 O–C 键和新形成的邻位 C–C 键。', kind: 'transition' },
       stageName: '[3,3]-σ 迁移六元环椅式协同过渡态 TS1',
       description:
         '周环协同 [3,3]-σ 迁移过渡态！6 个电子在椅式六元环（C1-O-Cα-Cβ-Cγ-C2）中同步环流（三条双电子弯箭头首尾闭合）：O-Cα 旧键断裂的同时 C2-Cγ 新键生成，同位素标记实验证实是末端 Cγ（而非 Cα）连接到了邻位 C2 上！',
@@ -167,6 +169,7 @@ export const ch10ClaisenRearrangement: ReactionData = {
     },
     {
       t: 0.7,
+      teaching: { title: '环己二烯酮', cue: '定位临时形成的羰基，再确认烯丙基已接到苯环的邻位碳。', kind: 'intermediate' },
       stageName: '环己二烯酮中间体 (6-Allylcyclohexa-2,4-dienone)',
       description:
         '[3,3]-σ 迁移完成，生成非芳香性的邻烯丙基环己二烯酮中间体！C1=O 羰基双键形成，邻位 C2 转为 109.5° sp³ 四面体（新烯丙基位于上方 +Y，原邻位氢 H₂ 向下弯折 -Y）。若两个邻位均被取代基占据，该中间体还会继续发生第二次对位 Cope 重排！',
@@ -210,6 +213,7 @@ export const ch10ClaisenRearrangement: ReactionData = {
     },
     {
       t: 0.85,
+      teaching: { title: '质子转移 ‡', cue: '追踪转移到氧的氢，观察环中哪些键同步重新排列。', kind: 'transition' },
       stageName: '酮-烯醇互变异构过渡态 TS2（H₂ 环外绕行转移）',
       description:
         '由于恢复苯环 150 kJ/mol 芳香稳定能的巨大热力学驱动力，环己二烯酮迅速发生烯醇化互变异构：质子 H₂ 经苯环前外侧圆弧向羰基氧 O 转移（溶剂协助质子传递），C2-H₂ 成键电子对回流重建芳香大 π 键！',
@@ -257,6 +261,7 @@ export const ch10ClaisenRearrangement: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '邻烯丙基苯酚', cue: '确认 OH 和烯丙基位于相邻环位，并定位侧链上保留的双键。' },
       stageName: '最终产物：邻烯丙基苯酚（芳香性完全恢复）',
       description:
         '烯醇化完成，高产率得到邻烯丙基苯酚！C2 重新恢复 120.0° sp² 平面构型，闭合 6π 芳香共轭体系完全恢复，新生成的端烯双键位于 Cα=Cβ（烯丙基碳链完成倒置迁移）。',

@@ -101,6 +101,7 @@ export const ch15AcylSubstitution: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '定位酰基碳', cue: '沿甲氧基氧到乙酰氯羰基碳观察进攻方向，辨认旁边的氯。' },
       stageName: '反应物态：CH₃O⁻ (HOMO) 沿 107° 角对准酰氯 π* 轨道',
       description:
         '酰氯是反应活性最高的羧酸衍生物：氯原子强吸电子诱导效应大于微弱的 3p–2p 共轭效应，使酰基碳 C1 高度缺电子！亲核试剂 CH₃O⁻ 的高能孤对电子（HOMO）严格沿与 C=O 键轴呈 107.0° 的 Bürgi–Dunitz 轨迹对准 C1 的 π* 反键空轨道。',
@@ -149,6 +150,7 @@ export const ch15AcylSubstitution: ReactionData = {
     },
     {
       t: 0.26,
+      teaching: { title: '亲核加成 ‡', cue: '观察甲氧基氧与羰基碳成键，同时看原 C=O 的键级怎样变化。', kind: 'transition' },
       stageName: '第一过渡态 TS₁‡：亲核加成决速步（sp² → sp³ 金字塔化）',
       description:
         '双峰势能面第一峰（TS₁‡）：CH₃O⁻ 的 HOMO 孤对电子注入羰基 π* 反键轨道形成新 C—O 半键，C=O π 键削弱并将负电荷向电负性大的氧原子 O₁ 转移，底物平面开始向下弯折金字塔化。',
@@ -195,6 +197,7 @@ export const ch15AcylSubstitution: ReactionData = {
     },
     {
       t: 0.52,
+      teaching: { title: '四面体中间体', cue: '从侧面查看酰基碳，确认它仍同时连着甲氧基氧与氯。', kind: 'intermediate' },
       stageName: 'sp³ 四面体中间体（势能低谷 · 加成-消除分步标志）',
       description:
         '与卤代烷一步协同 SN2（五配位过渡态、单峰势能面）截然不同：羧酸衍生物亲核取代会形成真实存在的四配位 sp³ 四面体烷氧负离子中间体（位于两个过渡态之间的能量凹谷）！此时 C1 同时连接 O₁⁻、-OCH₃、-CH₃ 与 -Cl。',
@@ -239,6 +242,7 @@ export const ch15AcylSubstitution: ReactionData = {
     },
     {
       t: 0.76,
+      teaching: { title: '消除氯离子 ‡', cue: '比较 C=O 恢复与 C–Cl 拉开的位置，并对照第二座能量峰。', kind: 'transition' },
       stageName: '第二过渡态 TS₂‡：羰基 π 键恢复并推离 Cl⁻ 离去基团',
       description:
         '双峰势能面第二峰（TS₂‡）：O₁⁻ 的孤对电子回流重建高键能 C=O π 键，同时选择性推离碱性最弱、最稳定的离去基团 Cl⁻（HCl 的 pKa = -7，离去能力 Cl⁻ >> CH₃O⁻），因此消除步活化能很低！',
@@ -284,6 +288,7 @@ export const ch15AcylSubstitution: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '酯与氯离子', cue: '找出乙酸甲酯中的酰基–氧–甲基连接，同时确认氯独立离开。' },
       stageName: '产物分离态：平面乙酸甲酯 (CH₃COOCH₃) + 氯离子 (Cl⁻)',
       description:
         '亲核酰基取代完成！中心碳重新恢复 120° sp² 平面酯基构型，甲氧基氧孤对电子与羰基形成 p–π 共轭稳定体系（产物能量显著低于反应物乙酰氯，反应不可逆进行），右前下方分离出稳定的 Cl⁻ 离子。',

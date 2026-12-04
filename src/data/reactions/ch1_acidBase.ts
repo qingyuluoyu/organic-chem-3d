@@ -25,6 +25,7 @@ export const ch1AcidBase: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '找电子对', cue: '比较平面的 BF₃ 和三角锥形的 NH₃，找出供电子的氮与接受电子的硼。' },
       stageName: '反应物靠近：平面 sp² 缺电子 BF₃ 与三角锥 :NH₃',
       description:
         '有机反应中绝大多数极性反应的本质都是广义的 Lewis 酸碱相互作用！三氟化硼（BF₃）中心硼原子外层仅有 6 个价电子，呈 120.0° 平面三角形（sp² 杂化），拥有垂直朝向右侧的空 2p 轨道（LUMO，电子对受体）；氨（:NH₃）氮原子拥有一对 sp³ 孤对电子（HOMO，电子对给予体）。',
@@ -61,6 +62,7 @@ export const ch1AcidBase: ReactionData = {
     },
     {
       t: 0.5,
+      teaching: { title: '形成 B–N 键 ‡', cue: '打开轨道图层，观察氮孤对电子所在方向怎样对准硼的空轨道。', kind: 'transition' },
       stageName: 'HOMO–LUMO 前线轨道同相重叠过渡态 TS‡',
       description:
         ':NH₃ 的最高占有孤对轨道（HOMO）向 BF₃ 的最低未占空 2p 轨道（LUMO）给出一对电子（双电子弯箭头 N → B），硼原子开始由 sp² 平面向左折叠向 sp³ 四面体转变。',
@@ -97,6 +99,7 @@ export const ch1AcidBase: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '配位产物', cue: '观察硼从近似平面变成四面体，并在模型中找出新增的 B–N 键。' },
       stageName: '产物态：偶极配位化合物 F₃B⁻–⁺NH₃（满足八隅体）',
       description:
         '配位共价键形成，反应显著放热！硼原子达到稳定的 8 电子八隅体结构并重杂化为 109.5° 正四面体构型（带形式负电荷 B⁻），氮原子带形式正电荷（N⁺），两端基团采取交叉式排布。',

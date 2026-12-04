@@ -173,6 +173,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '识别重排骨架', cue: '找出端烯、与双键相邻的高取代碳，以及 HCl 中朝向双键的氢。' },
       stageName: '反应物靠近：3,3-二甲基-1-丁烯与 HCl',
       description:
         '3,3-二甲基-1-丁烯具有庞大的叔丁基邻位结构。极性分子 HCl 接近富电子的左侧端基 C1=C2 双键，准备发生遵循马氏取向的质子转移。',
@@ -218,6 +219,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
     },
     {
       t: 0.14,
+      teaching: { title: '端碳质子化 ‡', cue: '对照 H–Cl 拉长的位置，观察氢加到原双键的哪一端。', kind: 'transition' },
       stageName: '质子化第一过渡态 TS1（决速步最高能垒）',
       description:
         '端基 C1=C2 π 电子进攻 HCl 的质子，H-Cl 键同步异裂；正电荷开始在仲碳 C2 上积累，此步为形成高能碳正离子的决速步，对应全过程最高能垒。',
@@ -262,6 +264,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
     },
     {
       t: 0.28,
+      teaching: { title: '仲碳正离子', cue: '打开轨道图层定位空 p 轨道，找出靠近它的相邻甲基。', kind: 'intermediate' },
       stageName: '仲碳正离子中间体 (2° Carbocation · sp² 120°)',
       description:
         '质子加在端基 C1 上生成高能不稳定的仲碳正离子中间体 (CH₃)₃C-C⁺H-CH₃！此时 C2 呈标准 sp² 平面三角形构型（键角 120.0°），其空 2p 轨道与右侧邻位 C3-CH₃ σ 成键轨道平行共面，即将触发分子内重排。',
@@ -307,6 +310,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
     },
     {
       t: 0.5,
+      teaching: { title: '甲基桥式迁移 ‡', cue: '沿迁移箭头追踪同一个甲基，同时观察它与两个碳之间的连接。', kind: 'transition' },
       stageName: '1,2-甲基迁移桥式过渡态 TS2',
       description:
         'C3 上的甲基（C_Me）携带一对成键电子（弯箭头从 [C3, C_Me] 指向 C2）沿 C2-C3 正上方走廊向 C2 空 2p 轨道滑动！形成三中心二电子桥式过渡态，全程远离其余三个甲基，无任何空间挤压。',
@@ -353,6 +357,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
     },
     {
       t: 0.72,
+      teaching: { title: '叔碳正离子', cue: '比较迁移前后空 p 轨道所在的碳，并检查甲基已移到哪一端。', kind: 'intermediate' },
       stageName: '叔碳正离子中间体 (3° Carbocation · 低能中间体)',
       description:
         '1,2-甲基迁移完成！形成能量显著低于仲碳正离子的叔碳正离子中间体 (CH₃)₂C⁺-CH(CH₃)₂（注意仍为活性中间体，能量高于最终产物）。空 2p 轨道转移至 C3（呈 120.0° 平面构型），而 C2 已恢复 109.5° 标准交叉式 sp³ 构型，两个甲基分别向左上与左下张开。',
@@ -400,6 +405,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
     },
     {
       t: 0.86,
+      teaching: { title: '氯离子进攻 ‡', cue: '定位重排后的正电中心，观察新的 C···Cl 接触。', kind: 'transition' },
       stageName: '亲核结合过渡态 TS3（Cl⁻ 进攻空 p 轨道）',
       description:
         '氯负离子 Cl⁻ 越过微小扩散能垒进攻叔碳正离子 C3 的空 2p 轨道，C3 上的两个甲基向右上方与右下方张开并开始金字塔化恢复 sp³ 杂化。',
@@ -444,6 +450,7 @@ export const ch4CarbocationRearrangement: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '重排产物', cue: '沿碳链追踪迁移甲基的位置，确认氯落在重排后的碳上。' },
       stageName: '最终产物：2,3-二甲基-2-氯丁烷 (62%)',
       description:
         '放热反应完成，到达全过程能量最低点！产物采取无立体挤压的标准反式交叉构象（Staggered）：C2–C3 中心单键长 1.54 Å，Cl 与邻碳 H 成 180° 反式共平面交叉，两端四个甲基分别向左上/左下与右上/右下充分张开，所有 sp³ 键角均为 109.5°。',

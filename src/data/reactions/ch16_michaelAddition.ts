@@ -168,6 +168,7 @@ export const ch16MichaelAddition: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '找 Michael 受体', cue: '在丁烯酮上标出羰基碳、α-碳和 β-碳，再看给体对准哪一个。' },
       stageName: '反应物态：软碳负离子给体 (HOMO) 对准受体 β-碳 (LUMO)',
       description:
         '丙二酸二甲酯碳负离子的负电荷离域在两个酯基上，属于极化率高、碱性较弱的「软亲核试剂」（Michael 给体）；丁烯酮作为 α,β-不饱和酮（Michael 受体），其软亲电位点位于共轭末端 β-碳（Cβ）。软亲核试剂优先选择性进攻 Cβ 发生 1,4-共轭加成！',
@@ -229,6 +230,7 @@ export const ch16MichaelAddition: ReactionData = {
     },
     {
       t: 0.28,
+      teaching: { title: '共轭成键 ‡', cue: '跟随电子箭头确认给体碳与 β-碳成键，观察 π 电子沿链移向氧。', kind: 'transition' },
       stageName: '1,4-共轭加成过渡态 TS₁‡（新 C—Cβ 键生成与 π 云内移）',
       description:
         '丙二酸二甲酯碳负离子 C_mal 向下进攻丁烯酮 β-碳 Cβ，C=C π 电子顺势向内转移至 Cα—C(羰) 之间，同时酮羰基 π 电子推向电负性大的氧原子 O_co，形成离域低能过渡态！',
@@ -280,6 +282,7 @@ export const ch16MichaelAddition: ReactionData = {
     },
     {
       t: 0.54,
+      teaching: { title: '烯醇盐中间体', cue: '确认新 C–C 键仍留在 β 位，并定位形成共轭的氧与相邻碳。', kind: 'intermediate' },
       stageName: '共轭烯醇负离子中间体（Cα=C(O⁻) 电荷离域）',
       description:
         '新碳-碳 σ 单键（C_mal—Cβ = 1.54 Å）正式建立，Cβ 由 sp² 平面转为 sp³ 四面体构型！受体其余部分形成热力学稳定的共轭烯醇负离子中间体（负电荷分布在 O_co 与 Cα 上），准备从质子溶剂中获取 H⁺。',
@@ -338,6 +341,7 @@ export const ch16MichaelAddition: ReactionData = {
     },
     {
       t: 0.78,
+      teaching: { title: '恢复酮羰基 ‡', cue: '跟踪质子转移，观察受体一侧重新形成的 C=O。', kind: 'transition' },
       stageName: '质子化互变异构过渡态 TS₂‡（恢复酮羰基 C=O）',
       description:
         '虽然氧原子质子化动力学更快生成烯醇，但烯醇会迅速互变异构为更稳定的酮式：O⁻ 电子对回流重建强键能的 C=O 酮羰基，Cα 捕获来自溶剂的质子 H⁺ 转为饱和亚甲基 -CH₂-，从而在热力学上完成总体的 1,4-共轭加成！',
@@ -395,6 +399,7 @@ export const ch16MichaelAddition: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: 'Michael 加成产物', cue: '沿新碳骨架找到连接给体和受体的单键，并核对两侧的羰基。' },
       stageName: '产物态：1,5-二羰基化合物 (4,4-二甲氧羰基-2-丁酮)',
       description:
         'Michael 共轭加成完成！原来的 C=C 双键饱和化，得到特征性的「1,5-二羰基化合物」骨架（酯羰基 C1 与酮羰基 C5 相隔五个碳原子），同时再生催化量碱性物种继续催化下一轮循环。Michael 加成与分子内羟醛缩合串联即为著名的 Robinson 增环反应！',

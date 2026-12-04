@@ -92,6 +92,7 @@ export const ch14BetaKetoDecarboxylation: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '折叠成六元排列', cue: '定位羧酸羟基和酮羰基氧，观察它们间的接触如何折叠碳链。' },
       stageName: '反应物态：分子内氢键预折叠构象',
       description:
         '普通饱和一元羧酸需高温碱熔才能脱羧，而 β-酮酸（如乙酰乙酸）受热至 100℃ 左右即可平稳脱羧！原因在于 β-羰基氧（O_keto）与羧基氢（H_oh）可形成稳定的分子内氢键，将分子预折叠为无张力的平面六元环构象。',
@@ -143,6 +144,7 @@ export const ch14BetaKetoDecarboxylation: ReactionData = {
     },
     {
       t: 0.28,
+      teaching: { title: '协同脱羧 ‡', cue: '沿六元排列追踪三个电子箭头，定位正在断开的 C–C 键。', kind: 'transition' },
       stageName: '六元环状协同过渡态 TS₁‡（3 对电子环状转移）',
       description:
         '受热激发经由准芳香性六电子六元环状过渡态：酮羰基 π 电子夺取氢键质子 H⁺，羧基 O—H 成键电子内流形成第二个 C=O 双键，同时 Cα—C(羧) σ 键异裂/协同转移至 Cα—Cβ 之间形成烯醇双键！无需经历高能游离碳负离子。',
@@ -195,6 +197,7 @@ export const ch14BetaKetoDecarboxylation: ReactionData = {
     },
     {
       t: 0.54,
+      teaching: { title: '烯醇与二氧化碳', cue: '从模型中辨认离开的 CO₂ 和仍含 O–H 与 C=C 的烯醇。', kind: 'intermediate' },
       stageName: '烯醇式中间体 + 直线型 CO₂ 气体逸出',
       description:
         'Cα—COOH 键彻底断裂！注意脱羧的直接初产物并非丙酮，而是平面 sp² 结构的烯醇式中间体（2-丙烯-2-醇，CH₃C(OH)=CH₂）；右侧脱出的羧基重杂化为 sp 直线型（180°）中性 CO₂ 气体逸出，熵增显著驱动反应不可逆进行！',
@@ -247,6 +250,7 @@ export const ch14BetaKetoDecarboxylation: ReactionData = {
     },
     {
       t: 0.78,
+      teaching: { title: '烯醇互变 ‡', cue: '比较烯醇的 C=C 与新形成的 C=O，跟踪质子转移方向。', kind: 'transition' },
       stageName: '酮-烯醇互变异构过渡态 TS₂‡（质子迁移至 α-碳）',
       description:
         '由于 C=O 双键键能显著高于 C=C 双键，简单烯醇热力学不稳定，迅速经溶剂辅助质子迁移发生互变异构：烯醇羟基氧电子回流重建酮羰基 C=O 双键，富电子的端基 =CH₂ 碳捕获迁移质子 H⁺ 转化为甲基。',
@@ -297,6 +301,7 @@ export const ch14BetaKetoDecarboxylation: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '丙酮与二氧化碳', cue: '确认有机产物的羰基和 CO₂ 的两条 C=O 键，并比较两者的几何。' },
       stageName: '产物分离态：丙酮 (CH₃COCH₃) + 二氧化碳 (CO₂↑)',
       description:
         '互变异构完成！左侧生成对称稳定的平面羰基化合物丙酮（CH₃COCH₃，C=O 键长 1.22 Å，∠C-C-C 约 117°），右侧为完全解离的 180.0° 直线型 CO₂ 分子。该反应是乙酰乙酸乙酯合成法制备甲基酮的核心收尾步骤！',

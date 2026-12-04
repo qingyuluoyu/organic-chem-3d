@@ -95,6 +95,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 0.0,
       stageName: '反应物靠近：稀碱 OH⁻ 对准乙醛 α-氢',
+      teaching: { title: '起始构象', cue: '观察 OH⁻ 面向乙醛的 α-H。' },
       description:
         '受邻位强吸电子羰基的诱导与共轭稳定化影响，乙醛的 α-氢具有显著弱酸性（pKa ≈ 17）。稀 NaOH 溶液中的催化 OH⁻ 靠近左侧乙醛分子 A 的 α-氢 Hα，右侧另一分子乙醛 B 作为亲电受体候场。',
       energy: 38,
@@ -139,6 +140,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 0.12,
       stageName: 'α-去质子化过渡态 TS1（形成烯醇盐）',
+      teaching: { title: '夺取 α-H ‡', cue: '沿电子箭头观察 O–H 的形成和原 C–H 的断裂。', kind: 'transition' },
       description: 'OH⁻ 夺取 α-质子，C2–Hα 成键电子对向 C2–C1=O₁ 共轭体系离域转移。',
       energy: 68,
       positions: {
@@ -182,6 +184,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 0.22,
       stageName: '共振稳定烯醇负离子中间体 (Enolate Nucleophile)',
+      teaching: { title: '烯醇盐中间体', cue: '定位烯醇盐，并找出将与另一分子羰基碳成键的 α-碳。', kind: 'intermediate' },
       description:
         '生成强亲核性的烯醇负离子中间体 [CH₂=CH-O]⁻！在 C2、C1、O₁ 三个原子上形成三中心四电子离域 π 体系，α-碳 C2 成为高效的碳亲核试剂；生成的水分子移至右上方等候回授质子。',
       energy: 54,
@@ -229,6 +232,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 0.46,
       stageName: '羟醛亲核加成过渡态 TS2（碳碳成键决速步 · 反式交叉）',
+      teaching: { title: '碳碳成键 ‡', cue: '跟踪进攻方向，同时观察两个碳之间新键形成。', kind: 'transition' },
       description:
         '有机合成构筑 C–C 新键的王牌步骤！烯醇负离子 α-碳 C2 沿 ~107° Bürgi–Dunitz 轨迹进攻另一分子乙醛的羰基碳 C3（弯箭头 C2 → C3，[C3, O₂] → O₂）；两端大基团采用反式交叉构象（醛基朝左上、甲基朝右下），彻底消除立体碰撞！',
       energy: 82,
@@ -274,6 +278,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 0.66,
       stageName: '羟醛加成产物中间体：3-羟基丁醛 (β-Hydroxyaldehyde)',
+      teaching: { title: '羟醛中间体', cue: '在结构中找出新 C–C 键和 β 位的羟基。', kind: 'intermediate' },
       description:
         '烷氧负离子从水分子夺回质子得到稳定的 3-羟基丁醛（兼具醇羟基与醛基，故称“羟醛” Aldol），同时再生 OH⁻ 绕至左下方！在微热条件下反应继续推进：C2 下方的第二个 α-氢 Hα2 与 C3 上方的 -OH 呈 180° 反式共平面，准备发生共轭脱水。',
       energy: 42,
@@ -320,6 +325,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 0.84,
       stageName: 'E1cb 共轭消除脱水过渡态 TS3（脱除 OH⁻ 形成共轭双键）',
+      teaching: { title: '共轭脱水 ‡', cue: '跟随电子箭头观察离去基团与正在形成的双键。', kind: 'transition' },
       description:
         '为什么普通醇在碱性下绝不脱水，而 β-羟基醛却极易碱催化脱水？因为经碳负离子共轭碱（E1cb 机理）消除 OH⁻ 后，能够形成能量大幅降低的 C=C–C=O 共轭不饱和醛体系！三条双电子弯箭头展示脱氢、成双键与脱羟基过程。',
       energy: 74,
@@ -368,6 +374,7 @@ export const ch11AldolCondensation: ReactionData = {
     {
       t: 1.0,
       stageName: '缩合最终产物：反-2-丁烯醛（巴豆醛） + H₂O + 再生 OH⁻',
+      teaching: { title: '缩合产物', cue: '定位产物中相邻的 C=C 和 C=O，并辨认水和再生的 OH⁻。' },
       description:
         '缩合脱水完成！高立体选择性地得到热力学最稳定的反-2-丁烯醛（巴豆醛）：C4–C3=C2–C1=O₁ 五个重原子共平面构成稳定 π–π 共轭体系，甲基与醛基分居 C2=C3 双键异侧（E-构型），脱去一分子 H₂O 并完整再生 OH⁻ 催化剂！',
       energy: 14,

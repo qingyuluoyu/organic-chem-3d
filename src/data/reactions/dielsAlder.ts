@@ -35,6 +35,7 @@ export const dielsAlderReaction: ReactionData = {
   keyframes: [
     {
       t: 0,
+      teaching: { title: '二烯对准', cue: '在二烯上找出同侧朝向亲二烯体的两个端碳，再定位乙烯双键。' },
       stageName: '反应物态：s-cis 1,3-丁二烯与乙烯平行接近',
       description:
         '1,3-丁二烯必须采取 s-cis（顺式单键）构象才能参与环加成。乙烯（亲二烯体）从丁二烯平面下方沿同面-同面（Suprafacial）方向平行接近。开启「显示轨道相位」可观察丁二烯 HOMO (ψ₂) 与乙烯 LUMO (π*) 端基碳同相匹配！',
@@ -100,6 +101,7 @@ export const dielsAlderReaction: ReactionData = {
     },
     {
       t: 0.5,
+      teaching: { title: '协同成环 ‡', cue: '沿环状电子箭头找出两根正在形成的 σ 键和保留在环内的新双键。', kind: 'transition' },
       stageName: '六元芳香性协同过渡态 (Boat-like TS‡)',
       description:
         '一步协同周环机理，无离子或自由基中间体！6 个 π 电子在船式六元环过渡态中离域流动（Hückel 4n+2 芳香性过渡态）：两个旧 π 键消逝，C2=C3 新 π 键与 C1-C6、C4-C5 两个新 σ 键同步形成。端基碳从 sp² 向 sp³ 旋转重杂化。',
@@ -161,6 +163,7 @@ export const dielsAlderReaction: ReactionData = {
     },
     {
       t: 1,
+      teaching: { title: '环己烯产物', cue: '沿模型数出六元环，并确认双键位于原二烯的两个内侧碳之间。' },
       stageName: '产物态：环己烯（半椅式稳定构象）',
       description:
         '生成两个能量更低的 C-C σ 键与一个 C2=C3 新双键，反应显著放热！由于协同同面加成，亲二烯体与二烯体原有的顺反立体化学构型 100% 保持（顺式加成原则）。',

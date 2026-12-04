@@ -167,6 +167,7 @@ export const ch12Esterification18O: ReactionData = {
   keyframes: [
     {
       t: 0.0,
+      teaching: { title: '找同位素氧', cue: '在乙醇一侧找出标有 ¹⁸O 的高亮氧，和乙酸中的氧区分开。' },
       stageName: '反应物态：乙酸 (-OH) 与示踪乙醇 (-¹⁸OH) 靠近',
       description:
         '同位素示踪实验起点：乙酸分子中含有普通 ¹⁶O 羟基（红色球体），乙醇分子中的羟基氧使用重氧同位素 ¹⁸O 标记（琥珀金球体 + 3D 发光环）。乙醇的 ¹⁸O 孤对电子对准缺电子的乙酸羰基碳准备发起亲核进攻。',
@@ -218,6 +219,7 @@ export const ch12Esterification18O: ReactionData = {
     },
     {
       t: 0.25,
+      teaching: { title: '标记氧进攻 ‡', cue: '保持注视 ¹⁸O，跟踪它与乙酸羰基碳之间开始形成的键。', kind: 'transition' },
       stageName: '亲核进攻过渡态 TS1：¹⁸O 孤对电子进攻羰基碳',
       description:
         '遵循羧酸亲核酰基取代的「加成-消除（AAC2）」机理第一步：乙醇的 ¹⁸O 携带孤对电子进攻乙酸羧基碳 C_ac，C=O π 键电子云向羰基氧偏移，中心碳开始由 sp² 平面向 sp³ 四面体构型转变。',
@@ -268,6 +270,7 @@ export const ch12Esterification18O: ReactionData = {
     },
     {
       t: 0.5,
+      teaching: { title: '四面体中间体', cue: '检查同位素氧是否仍连着乙基，且已经连接到酰基碳。', kind: 'intermediate' },
       stageName: '四面体中间体：中心碳同时连接 -OH 与 -¹⁸OCH₂CH₃',
       description:
         '形成 sp³ 杂化的四面体中间体！此时中心碳原子同时连接着乙酸原有的普通红色羟基（-OH）和乙醇引入的琥珀金标记烷氧基（-¹⁸OCH₂CH₃）。紧接着在酸催化质子重排下，乙醇带入的 H 转向邻近的普通 -OH。',
@@ -320,6 +323,7 @@ export const ch12Esterification18O: ReactionData = {
     },
     {
       t: 0.76,
+      teaching: { title: '脱水过渡态 ‡', cue: '分别追踪离去水的氧与 ¹⁸O，看哪一个远离酰基中心。', kind: 'transition' },
       stageName: '消除脱水过渡态 TS2：酸脱羟基 (-OH)、醇脱氢 (-H)',
       description:
         '同位素示踪揭晓断键真相：羰基双键重建的同时，断裂的是乙酸原有的 C—OH 键（酸脱羟基），以及乙醇 ¹⁸O—H 键（醇脱氢）！普通红色氧原子带着羟基与醇脱下的 H⁺ 结合成水离去，而 C—¹⁸O 键完好保留！',
@@ -375,6 +379,7 @@ export const ch12Esterification18O: ReactionData = {
     },
     {
       t: 1.0,
+      teaching: { title: '示踪产物', cue: '在乙酸乙酯中找到 ¹⁸O，确认模型里离开的水没有该示踪标记。' },
       stageName: '产物分离态：含 ¹⁸O 的乙酸乙酯 + 不含 ¹⁸O 的普通水 H₂O',
       description:
         '反应完成！上方生成平面酯基构型的乙酸乙酯（CH₃CO¹⁸OCH₂CH₃），带琥珀金发光圆环的 ¹⁸O 100% 嵌入酯键桥氧位置；下方分离出的水分子（H₂O）仅包含来自乙酸的普通红色氧原子，无可辩驳地证实了「酸脱羟基、醇脱氢」规律！',

@@ -15,11 +15,12 @@ function buildEthaneKeyframes(): Keyframe[] {
   const frontAngles = [90, 210, 330].map((deg) => (deg * Math.PI) / 180);
 
   // 后碳 C2 从交叉式（偏转 60°）开始旋转 180°（经历 60°交叉 -> 120°重叠 -> 180°交叉 -> 240°重叠 -> 300°交叉）
-  const stages = [
+  const stages: Array<Pick<Keyframe, 't' | 'energy' | 'stageName' | 'description' | 'teaching'> & { twistDeg: number }> = [
     {
       t: 0,
       twistDeg: 60,
       energy: 12,
+      teaching: { title: '起始交叉式', cue: '沿 C–C 键轴观察，找出后方三个氢怎样穿插在前方三个氢之间。' },
       stageName: '交叉式构象 Staggered (二面角 θ = 60°)',
       description:
         '前后两个碳原子上的 C-H 键互相错开 60°（纽曼投影二面角 θ = 60°）。此时成键电子对之间的排斥最小，且前碳 C-H σ 键与后碳反平行的 C-H σ* 反键轨道发生有利的超共轭稳定作用，处于势能最低谷。',
@@ -28,6 +29,7 @@ function buildEthaneKeyframes(): Keyframe[] {
       t: 0.25,
       twistDeg: 120,
       energy: 78,
+      teaching: { title: '首次重叠式 ‡', cue: '保持视角沿键轴，确认前后 C–H 投影重合，并定位第一座能量峰。', kind: 'transition' },
       stageName: '重叠式构象 Eclipsed (二面角 θ = 0°)',
       description:
         '后碳绕 C-C σ 键旋转 60° 到达重叠式构象！前后三对 C-H 键两两对齐重叠，产生约 12.1 kJ/mol (2.9 kcal/mol) 的扭转张力（Torsional Strain），空间 H···H 距离缩短至约 2.29 Å，处于势能最高峰（构象过渡态）。',
@@ -36,6 +38,7 @@ function buildEthaneKeyframes(): Keyframe[] {
       t: 0.5,
       twistDeg: 180,
       energy: 12,
+      teaching: { title: '再次交叉', cue: '找出后方氢再次错开的排列，比较该点与起始点的相对能量。' },
       stageName: '交叉式构象 Staggered (二面角 θ = 60°)',
       description:
         '继续旋转 60°，再次落入能量最低的交叉式构象凹谷！室温下热运动能量足以每秒越过 12.1 kJ/mol 能垒约 10¹¹ 次，因此常温下无法分离单一构象异构体。',
@@ -44,6 +47,7 @@ function buildEthaneKeyframes(): Keyframe[] {
       t: 0.75,
       twistDeg: 240,
       energy: 78,
+      teaching: { title: '再次重叠 ‡', cue: '跟踪同一个后方氢，观察它这次与哪一根前方 C–H 投影重合。', kind: 'transition' },
       stageName: '重叠式构象 Eclipsed (二面角 θ = 0°)',
       description:
         '第二个扭转能垒峰顶：C-H 键再次发生完全重叠，超共轭稳定化消失且电子云排斥最大。可将视角旋转至沿 C-C 键轴方向，直观观察经典的纽曼投影式（Newman Projection）！',
@@ -52,6 +56,7 @@ function buildEthaneKeyframes(): Keyframe[] {
       t: 1,
       twistDeg: 300,
       energy: 12,
+      teaching: { title: '等价交叉式', cue: '对照第一步和最后一步，比较投影排列及 C–C 键长。' },
       stageName: '交叉式构象 Staggered (二面角 θ = 60°)',
       description:
         '完成 240° 构象扫描，回到等价的交叉式低能构象。观察右侧周期性正弦势能面曲线，直观理解烷烃单键旋转能垒的周期对称性。',
@@ -69,6 +74,7 @@ function buildEthaneKeyframes(): Keyframe[] {
     return {
       t: st.t,
       stageName: st.stageName,
+      teaching: st.teaching,
       description: st.description,
       energy: st.energy,
       positions: {
