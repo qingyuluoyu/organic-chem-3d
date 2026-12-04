@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Atom, BookOpen, ChevronRight, GraduationCap, Search, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, GraduationCap, Search, X } from 'lucide-react';
+import moleculeMark from '../../assets/molecule-mark.svg';
 import { BASIC_CURATED_IDS, TEXTBOOK_CHAPTERS } from '../../data/catalog';
 import type { CatalogReactionItem, MechanismType } from '../../types/reaction';
 
@@ -87,8 +88,8 @@ export function Sidebar({ selectedReactionId, activeChapter, activeMechanism, on
   return (
     <aside id="reaction-directory" aria-label="反应目录" className="lab-sidebar" data-open={isOpen}>
       <div className="sidebar-brand">
-        <span className="brand-mark"><Atom size={25} strokeWidth={1.65} /></span>
-        <div><p>有机化学</p><strong>3D 反应实验室</strong></div>
+        <img className="brand-mark" src={moleculeMark} alt="" width={42} height={42} />
+        <div><strong>分子反应课堂</strong><p>有机化学 3D 教学</p></div>
         <button className="workspace-button mobile-entry" aria-label="关闭目录" onClick={onClose} type="button"><X size={17} /></button>
       </div>
 
@@ -121,7 +122,7 @@ export function Sidebar({ selectedReactionId, activeChapter, activeMechanism, on
         )}
       </nav>
 
-      <div className="sidebar-foot"><BookOpen size={15} /><span>王积涛《有机化学》<small>{availableItems.length} 个交互反应</small></span></div>
+      <div className="sidebar-foot"><BookOpen size={15} /><span>{availableItems.length} 个交互反应</span></div>
     </aside>
   );
 }

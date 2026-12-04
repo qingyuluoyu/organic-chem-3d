@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🧪 3D 有机化学反应动态可视化实验室
+<img src="src/assets/molecule-mark.svg" alt="" width="56" height="56" />
 
-### Organic Chemistry 3D Reaction Lab
+# 分子反应课堂
 
 [![Online Demo](https://img.shields.io/badge/🌐_在线体验-GitHub_Pages-0ea5e9?style=for-the-badge)](https://qingyuluoyu.github.io/organic-chem-3d/)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
@@ -14,7 +14,7 @@
 
 **兼顾大学《有机化学》立体反应机理深度学习与中学 / 微格课堂可视化教学演示的 Web 3D 交互实验平台**
 
-👉 **在线体验 [3D 有机化学反应实验室](https://qingyuluoyu.github.io/organic-chem-3d/)**
+**[打开分子反应课堂](https://qingyuluoyu.github.io/organic-chem-3d/)**
 
 </div>
 
@@ -22,7 +22,7 @@
 
 ## 📖 项目简介
 
-**3D 有机化学反应动态可视化实验室** 以王积涛等编著《有机化学（第三版）》上下册核心知识体系为主线。当前构建含 **31 个交互剧本、39 条反应或构象路径**，每个关键帧都有可随模型和相对势能曲线切换的观察提示。「基础精选」提供适合入门课堂的补充说明。
+分子反应课堂按有机化学章节和机理组织内容，提供 **31 个交互剧本、39 条反应或构象路径**。每个关键帧的观察提示随模型和相对势能曲线切换。「基础精选」提供入门课堂的补充说明。
 
 平台通过连续关键帧 Hermite 插值、实时三维电子转移弯箭头、前线分子轨道相位演化以及同步二维势能面（PES）曲线，将传统纸面教材中抽象的平面结构式转化为**可 360° 自由旋转、可逐帧驻留测量、可一键导出透明课件素材**的立体动态过程。
 
@@ -214,7 +214,7 @@ npm run preview
 
 已匹配的反应沿用教材剧本。对于新反应，可以输入例如 `C₂H₄ + H₂ → C₂H₆`，或输入「乙烯加氢」体验本地生成。程序核对原子数和总电荷，依据已知结构生成反应物、键连变化和生成物三帧。示意坐标及原子对应供课堂对比。每侧最多支持 36 个原子和 10 个物种。遇到陌生物种，可以补充化学名称或结构简式，并用自定义 API 推定结构后人工复核。
 
-「添加反应图片」支持不超过 8 MB 的 PNG、JPG 或 WebP。无 API 时可对照图片手动输入。配置支持视觉输入的模型（例如预设的 DeepSeek Flash）后，点击「识别到输入框」即可转写。请核对上下标、系数和电荷，再生成教案。页面只在主动发起识别时将处理后的图片发到所选 API。
+「添加反应图片」支持不超过 8 MB 的 PNG、JPG 或 WebP。上传后可以对照原图手动输入，也可以点「配置识图接口」，启用支持视觉输入的模型，例如预设的 DeepSeek Flash。选择「识别到输入框」后，核对上下标、系数和电荷。「生成教案」在本地运行，「用模型生成」会调用配置的 API。
 
 图片、教案和临时演示都在浏览器页面中，刷新即清除。点击「复制教案」可取出 Markdown 文本。
 

@@ -13,6 +13,7 @@ import { LessonApiSettings } from './LessonApiSettings';
 interface GeneratorProps {
   reaction: ReactionData;
   variant?: ReactionVariant;
+  visible: boolean;
   activeTime?: number;
   api: LessonApiConfig | null;
   onApiChange: (api: LessonApiConfig | null) => void;
@@ -23,7 +24,7 @@ interface GeneratorProps {
 
 const SOURCE_LABEL = { script: '剧本教案', equation: '方程式读写教案', inquiry: '探究教案', model: '模型生成教案' };
 
-export function LessonGenerator({ reaction, variant, activeTime, api, onApiChange, result, onGenerate, onOpenScene }: GeneratorProps) {
+export function LessonGenerator({ reaction, variant, visible, activeTime, api, onApiChange, result, onGenerate, onOpenScene }: GeneratorProps) {
   const [topic, setTopic] = useState(result?.input.topic ?? '');
   const [audience, setAudience] = useState<LessonInput['audience']>(result?.input.audience ?? '高中');
   const [minutes, setMinutes] = useState(result?.input.minutes ?? 10);
@@ -34,10 +35,12 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
   const [imageError, setImageError] = useState('');
   const [error, setError] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
+  const [apiFocusRequest, setApiFocusRequest] = useState(0);
   const request = useRef<AbortController>();
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const topicField = useRef<HTMLTextAreaElement>(null);
   const imageField = useRef<HTMLInputElement>(null);
+  const recognizeButton = useRef<HTMLButtonElement>(null);
   const showNewResult = useRef(false);
   const busy = working || Boolean(imageWork);
 
@@ -48,11 +51,11 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
   }, []);
 
   useEffect(() => {
-    if (result && showNewResult.current) {
+    if (visible && result && showNewResult.current) {
       showNewResult.current = false;
       resultHeading.current?.focus();
     }
-  }, [result]);
+  }, [result, visible]);
 
   async function generate(useModel: boolean) {
     const cleaned = topic.trim();
@@ -120,7 +123,7 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
       if (request.current !== controller) return;
       setTopic(transcription);
       const multiple = transcription.includes('\n') ? ' 有多条内容时请保留本次要讲的一条。' : '';
-      setImageMessage('已填入输入框。请核对下标、系数和电荷。' + multiple + (review ? ' ' + review : ''));
+      setImageMessage('已填入输入框。' + (review ? ' ' + review : '请核对下标、系数和电荷。') + multiple);
       requestAnimationFrame(() => topicField.current?.focus());
     } catch (reason) {
       if (request.current !== controller) return;
@@ -138,7 +141,18 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void generate(Boolean(api));
+    void generate(false);
+  }
+
+  function fillExample(value: string) {
+    setTopic(value);
+    setImageMessage('');
+    setError('');
+  }
+
+  function changeApi(config: LessonApiConfig | null) {
+    onApiChange(config);
+    if (config && image) requestAnimationFrame(() => recognizeButton.current?.focus());
   }
 
   async function copyResult() {
@@ -154,7 +168,39 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
   return (
     <div className="lesson-stack lesson-generator">
       <form className="lesson-generator-form" onSubmit={submit}>
-        <label htmlFor="lesson-topic">反应式或反应描述</label>
+        <input ref={imageField} type="file" accept={IMAGE_ACCEPT} hidden onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void loadImage(file);
+        }} />
+        <div className="lesson-input-heading">
+          <label htmlFor="lesson-topic">反应式或反应描述</label>
+          <button className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => imageField.current?.click()}>
+            <ImagePlus size={15} />{imageWork === 'loading' ? '正在打开…' : image ? '更换图片' : '添加反应图片'}
+          </button>
+        </div>
+        {image && <div className="lesson-image">
+          <img className="lesson-image-preview" src={image} alt="待核对的化学反应原图" />
+          <div className="lesson-example-actions">
+            {api ? (
+              <button ref={recognizeButton} className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => void recognizeImage()}>
+                <ScanText size={15} />{imageWork === 'reading' ? '正在识别…' : '识别到输入框'}
+              </button>
+            ) : (
+              <button className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => setApiFocusRequest(count => count + 1)}>
+                <ScanText size={15} />配置识图接口
+              </button>
+            )}
+            <button type="button" className="lesson-text-button" disabled={busy} onClick={() => {
+              setImage('');
+              setImageMessage('');
+              setImageError('');
+            }}><X size={14} />移除图片</button>
+          </div>
+          <p className="lesson-generator-note">{api ? '点击识别时，图片会发送到所填接口。' : '可以对照原图手动录入，或配置支持图片的 API。'}</p>
+        </div>}
+        {imageError && <p className="lesson-api-error" role="alert">{imageError}</p>}
+        {imageMessage && <p className="lesson-image-message" id="lesson-image-review" role="status">{imageMessage}</p>}
         <textarea
           id="lesson-topic"
           ref={topicField}
@@ -162,39 +208,14 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
           rows={4}
           maxLength={800}
           disabled={busy}
+          aria-describedby={imageMessage ? 'lesson-image-review' : undefined}
           onChange={event => setTopic(event.target.value)}
           placeholder="输入反应式、反应名称，或描述想讲的内容"
         />
         <div className="lesson-example-actions">
-          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => setTopic(variant?.equation ?? reaction.equation)}>用当前反应</button>
-          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => setTopic('乙烯加氢')}>试试乙烯加氢</button>
-          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => setTopic(LESSON_EXAMPLE)}>E2 示例</button>
-        </div>
-        <div className="lesson-image">
-          <input ref={imageField} type="file" accept={IMAGE_ACCEPT} hidden onChange={event => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (file) void loadImage(file);
-          }} />
-          <div className="lesson-example-actions">
-            <button className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => imageField.current?.click()}>
-              <ImagePlus size={15} />{imageWork === 'loading' ? '正在打开…' : image ? '更换图片' : '添加反应图片'}
-            </button>
-            {image && <button type="button" className="lesson-text-button" disabled={busy} onClick={() => {
-              setImage('');
-              setImageMessage('');
-              setImageError('');
-            }}><X size={14} />移除图片</button>}
-          </div>
-          {image && <>
-            <img className="lesson-image-preview" src={image} alt="待核对的化学反应原图" />
-            {api && <button className="workspace-button lesson-image-action" type="button" disabled={busy} onClick={() => void recognizeImage()}>
-              <ScanText size={15} />{imageWork === 'reading' ? '正在识别…' : '识别到输入框'}
-            </button>}
-            <p className="lesson-generator-note">{api ? '识别时仅将所选图片发往自定义 API，请使用支持图片的模型。' : '可对照预览手动输入，或在下方配置支持图片的自定义 API。'}</p>
-          </>}
-          {imageMessage && <p className="lesson-image-message" role="status">{imageMessage}</p>}
-          {imageError && <p className="lesson-api-error" role="alert">{imageError}</p>}
+          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => fillExample(variant?.equation ?? reaction.equation)}>用当前反应</button>
+          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => fillExample('乙烯加氢')}>试试乙烯加氢</button>
+          <button type="button" className="lesson-text-button" disabled={busy} onClick={() => fillExample(LESSON_EXAMPLE)}>E2 示例</button>
         </div>
         <div className="lesson-generator-options">
           <label>学段
@@ -210,36 +231,39 @@ export function LessonGenerator({ reaction, variant, activeTime, api, onApiChang
         </div>
         <div className="lesson-generator-actions">
           <button className="workspace-button lesson-generate-button" type="submit" disabled={busy || topic.trim().length < 2}>
-            <Sparkles size={15} />{working ? '正在生成…' : api ? '用模型生成' : '生成教案'}
+            <Sparkles size={15} />{working ? '正在生成…' : '生成教案'}
           </button>
-          {api && <button type="button" className="lesson-text-button" disabled={busy || topic.trim().length < 2} onClick={() => void generate(false)}>本地生成</button>}
+          {api && <button type="button" className="workspace-button" disabled={busy || topic.trim().length < 2} onClick={() => void generate(true)}>用模型生成</button>}
         </div>
         {error && <p className="lesson-api-error" role="alert">{error}</p>}
         <p className="lesson-generator-note">图片、教案与生成的 3D 示意仅保留在当前页面。</p>
       </form>
 
-      {!busy && <LessonApiSettings api={api} onChange={onApiChange} action="用模型生成时，反应描述和相应剧本资料会发往所填接口。" />}
+      <LessonApiSettings api={api} onChange={changeApi} focusRequest={apiFocusRequest} disabled={busy}
+        action="识图和模型生成各自发送请求。点击「生成教案」可直接在本地生成。" />
 
       {result && (
         <GeneratedDraft result={result} heading={resultHeading} copyStatus={copyStatus}
           activeTime={result.scene?.reactionId === reaction.id && result.scene?.variantId === variant?.id ? activeTime : undefined}
-          onCopy={() => void copyResult()} onOpenScene={onOpenScene} />
+          onCopy={() => void copyResult()} onEdit={() => topicField.current?.focus()} onOpenScene={onOpenScene} />
       )}
     </div>
   );
 }
 
-function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onOpenScene }: {
+function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdit, onOpenScene }: {
   result: GeneratedLesson;
   heading: RefObject<HTMLHeadingElement>;
   copyStatus: string;
   activeTime?: number;
   onCopy: () => void;
+  onEdit: () => void;
   onOpenScene: (scene: LessonScene, t?: number) => void;
 }) {
   const { input, scene } = result;
   const currentActivity = result.activities.findIndex(step => activeTime !== undefined && step.t === activeTime);
   const discussionMinutes = Math.floor(input.minutes / 5);
+  const stepsHeading = useRef<HTMLHeadingElement>(null);
   return (
     <article className="lesson-stack" aria-label="生成的教案">
       <section className="lesson-brief">
@@ -249,7 +273,11 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onOpe
         {result.equation && <div className="lesson-generated-equation"><ChemicalEquation equation={result.equation} /></div>}
         <div className="lesson-example-actions">
           <button className="workspace-button lesson-copy" type="button" onClick={onCopy}><Clipboard size={14} />复制教案</button>
-          {scene && <button className="lesson-text-button" type="button" onClick={() => onOpenScene(scene)}>{scene.reaction ? '打开 3D 示意' : '打开 3D 剧本'}<ArrowUpRight size={13} /></button>}
+          {scene && <button className="lesson-text-button" type="button" onClick={() => {
+            onOpenScene(scene);
+            stepsHeading.current?.focus();
+          }}>{scene.reaction ? '打开 3D 示意' : '打开 3D 剧本'}<ArrowUpRight size={13} /></button>}
+          <button className="lesson-text-button" type="button" onClick={onEdit}>修改输入</button>
         </div>
         {result.sceneMessage && <p className="lesson-image-message">{result.sceneMessage}</p>}
         {copyStatus && <p role="status">{copyStatus}</p>}
@@ -263,7 +291,8 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onOpe
         <p>{result.opening}</p>
       </section>
       <section className="inspector-section lesson-section">
-        <div className="lesson-section-heading"><h3>教学过程</h3><small>{input.minutes - discussionMinutes * 2} 分钟</small></div>
+        <div className="lesson-section-heading"><h3 ref={stepsHeading} tabIndex={-1} className="lesson-result-title">教学过程</h3><small>{input.minutes - discussionMinutes * 2} 分钟</small></div>
+        {scene && <p className="lesson-generator-note">点击步骤可切换 3D 画面。</p>}
         <ol className="lesson-generated-steps">
           {result.activities.map(({ title, description, t }, index) => (
             <li key={index}>

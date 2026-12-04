@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRightLeft, Atom, BookOpen, BookOpenCheck, Check, ChevronDown, Crosshair, Focus, ImageDown,
+  ArrowRightLeft, Atom, BookOpenCheck, Check, ChevronDown, Crosshair, Focus, ImageDown,
   Layers3, Maximize2, Minimize2, PanelRightOpen, Presentation, RotateCcw,
 } from 'lucide-react';
 import { BottomControls } from './components/layout/BottomControls';
@@ -15,6 +15,7 @@ import { interpolateReactionFrame } from './utils/interpolation';
 import { getCurrentStepIndex, getTeachingSteps } from './utils/teachingSteps';
 import type { LessonApiConfig } from './utils/lessonModel';
 import type { GeneratedLesson, LessonScene } from './utils/lessonGeneration';
+import moleculeMark from './assets/molecule-mark.svg';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -240,15 +241,15 @@ export const App = () => {
           <button
             ref={drawerTrigger}
             type="button"
-            className="workspace-button mobile-entry"
+            className="workspace-button mobile-entry directory-launch"
             aria-label="打开反应目录"
             aria-expanded={directoryOpen}
             aria-controls="reaction-directory"
             onClick={() => setDirectoryOpen(true)}
-          ><BookOpen size={17} /></button>
+          ><img src={moleculeMark} alt="" width={24} height={24} /></button>
         )}
         <div className="reaction-heading">
-          <p>{reaction.textbookSection}<span aria-hidden="true"> · </span>{reaction.mechanismType}</p>
+          <p><span className="chapter-context">{reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{reaction.mechanismType}</p>
           <h1>{reaction.title}</h1>
           {reactionRequest?.status === 'loading' && (
             <p className="reaction-status" role="status">正在载入所选反应…</p>

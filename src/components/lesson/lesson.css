@@ -95,6 +95,7 @@
 .lesson-api-settings summary span { margin-left: auto; font-size: 10px; color: var(--muted); }
 .lesson-api-settings[open] summary > svg:last-child { transform: rotate(180deg); }
 .lesson-settings-form { display: grid; gap: 7px; padding: 8px; border-top: 1px solid var(--line); }
+.lesson-settings-fields { display: grid; gap: 7px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .lesson-settings-form p { color: var(--muted); font-size: 11px; }
 .lesson-settings-form label { display: grid; gap: 3px; color: #37517a; font-size: 11px; font-weight: 650; }
 .lesson-settings-form input { width: 100%; min-width: 0; min-height: 31px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--text); font-size: 12px; }
@@ -111,6 +112,7 @@
   background: #f1f6ff;
 }
 .lesson-generator-form label { color: var(--accent-dark); font-size: 12px; font-weight: 720; }
+.lesson-input-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; }
 .lesson-generator-form textarea, .lesson-generator-options select {
   width: 100%;
   min-width: 0;
@@ -131,10 +133,10 @@
 .lesson-generate-button { min-height: 36px; color: #fff; background: var(--accent-dark); border-color: var(--accent-dark); }
 .lesson-generate-button:hover:not(:disabled) { color: #fff; background: var(--accent); border-color: var(--accent); }
 .lesson-generator-note { color: var(--muted); font-size: 11px; }
-.lesson-image { display: grid; gap: 6px; padding: 8px 0; border-block: 1px solid #d8e4f8; }
+.lesson-image { display: grid; gap: 6px; padding: 7px; border: 1px solid #d8e4f8; border-radius: 8px; background: #fff; }
 .lesson-image-action { justify-self: start; min-height: 33px; }
 .lesson-image-preview { display: block; width: 100%; max-height: 165px; object-fit: contain; background: white; border: 1px solid #d8e4f8; border-radius: 8px; }
-.lesson-image-message { color: #37517a; margin-block: 3px; font-size: 12px; line-height: 1.5; }
+.lesson-image-message { color: #37517a; margin-block: 3px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .lesson-result-title { scroll-margin-top: 52px; }
 .lesson-generated-equation { max-width: 100%; overflow-x: auto; margin-top: 5px; }
 .lesson-generated-steps { display: grid; gap: 7px; margin-top: 5px; }

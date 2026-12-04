@@ -12,6 +12,7 @@ import { LessonGenerator } from './LessonGenerator';
 import './lesson.css';
 
 interface LessonWorkspaceProps {
+  visible: boolean;
   reaction: ReactionData;
   variant?: ReactionVariant;
   steps: TeachingStep[];
@@ -25,7 +26,7 @@ interface LessonWorkspaceProps {
 type QuestionId = (typeof LESSON_QUESTIONS)[number]['id'];
 type Turn = { question: string; answer: string; step?: { title: string; t: number }; model?: string };
 
-export function LessonWorkspace({ reaction, variant, steps, stepIndex, onSeek, api, onApiChange, generator }: LessonWorkspaceProps) {
+export function LessonWorkspace({ visible, reaction, variant, steps, stepIndex, onSeek, api, onApiChange, generator }: LessonWorkspaceProps) {
   const [tab, setTab] = useState<'generate' | 'plan' | 'assistant'>('generate');
   const [visitedAssistant, setVisitedAssistant] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState('');
@@ -56,9 +57,10 @@ export function LessonWorkspace({ reaction, variant, steps, stepIndex, onSeek, a
         <button type="button" aria-pressed={tab === 'plan'} onClick={() => switchTab('plan')}><BookOpenCheck size={14} />当前剧本</button>
         <button type="button" aria-pressed={tab === 'assistant'} onClick={() => switchTab('assistant')}><MessageCircle size={15} />课堂问答</button>
       </div>
-      {tab === 'generate' && (
-        <LessonGenerator reaction={reaction} variant={variant} activeTime={steps[stepIndex]?.frame.t} api={api} onApiChange={onApiChange} {...generator} />
-      )}
+      <div hidden={tab !== 'generate'}>
+        <LessonGenerator visible={visible && tab === 'generate'} reaction={reaction} variant={variant}
+          activeTime={steps[stepIndex]?.frame.t} api={api} onApiChange={onApiChange} {...generator} />
+      </div>
       {tab === 'plan' ? (
         <div className="lesson-stack">
           <section className="lesson-brief">

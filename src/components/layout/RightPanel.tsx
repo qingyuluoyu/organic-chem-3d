@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BookOpenCheck, ChartNoAxesCombined, ChevronsUpDown, Crosshair, FlaskConical, Lightbulb, Ruler, X } from 'lucide-react';
 import { Keyframe, ReactionData, ReactionVariant } from '../../types/reaction';
 import { FrameSnapshot } from '../../utils/interpolation';
@@ -33,10 +33,18 @@ interface RightPanelProps {
 export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, variant, onSeek, isOpen, onClose, isBasicMode, showLesson, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
   const [view, setView] = useState<'mechanism' | 'energy'>('mechanism');
   const [expanded, setExpanded] = useState(false);
+  const [visitedLesson, setVisitedLesson] = useState(showLesson);
   const contentRef = useRef<HTMLDivElement>(null);
   const basic = isBasicMode ? reaction.basicTeaching : undefined;
   const step = steps[stepIndex];
   const description = step && (basic?.simplifiedSteps[Math.min(step.frameIndex, basic.simplifiedSteps.length - 1)] ?? step.frame.description);
+
+  useEffect(() => {
+    if (showLesson) {
+      setVisitedLesson(true);
+      setExpanded(true);
+    }
+  }, [showLesson]);
 
   function switchView(next: 'mechanism' | 'energy') {
     setView(next);
@@ -49,7 +57,7 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
         <span className="inspector-icon">{showLesson ? <BookOpenCheck size={18} /> : <FlaskConical size={18} />}</span>
         <strong>{showLesson ? '课堂教案' : '反应解析'}</strong>
         <div className="inspector-actions mobile-entry">
-          <button className="workspace-button inspector-resize" type="button" aria-label={expanded ? '收起解析' : '展开解析'} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><ChevronsUpDown size={16} /></button>
+          <button className="workspace-button inspector-resize" type="button" aria-label={(expanded ? '收起' : '展开') + (showLesson ? '教案' : '解析')} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><ChevronsUpDown size={16} /></button>
           <button className="workspace-button" type="button" aria-label={showLesson ? '关闭教案' : '关闭机理'} onClick={() => {
             setExpanded(false);
             onClose();
@@ -61,14 +69,14 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
         <button type="button" aria-pressed={view === 'energy'} onClick={() => switchView('energy')}>能量</button>
       </div>}
 
-      {showLesson ? (
-        <div className="inspector-scroll" key="lesson-scroll">
+      {(showLesson || visitedLesson) && (
+        <div className="inspector-scroll" key="lesson-scroll" hidden={!showLesson}>
           <SceneLoadBoundary fallback={<div className="inspector-section" role="alert">
             <p>教案载入失败，仍可切回反应解析。</p>
             <button className="workspace-button" type="button" onClick={() => window.location.reload()}>重载页面</button>
           </div>}>
             <Suspense fallback={<p className="inspector-section" role="status">正在打开课堂教案…</p>}>
-              <LessonWorkspace reaction={reaction} variant={variant} steps={steps} stepIndex={stepIndex} onSeek={onSeek}
+              <LessonWorkspace visible={showLesson} reaction={reaction} variant={variant} steps={steps} stepIndex={stepIndex} onSeek={onSeek}
                 api={lessonApi} onApiChange={onLessonApiChange} generator={{ ...generator, onOpenScene: (scene, t) => {
                   setExpanded(false);
                   generator.onOpenScene(scene, t);
@@ -76,7 +84,8 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
             </Suspense>
           </SceneLoadBoundary>
         </div>
-      ) : <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
+      )}
+      {!showLesson && <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
         <div className="mechanism-content">
           {step && (
             <section className="observation-card" data-kind={step.kind}>
