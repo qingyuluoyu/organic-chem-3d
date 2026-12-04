@@ -224,6 +224,13 @@ npm run preview
 
 「自定义 API」默认预设 `https://api.deepseek.com` 和 `deepseek-flash`。访客输入自己的密钥后，就可以选择询问模型。应用将当前反应步骤和最近两轮模型对话发送到所填接口。密钥保存在页面内存中，刷新或断开后清除。选择「查剧本」可继续在本地查找答案。自定义服务须兼容 Chat Completions，并允许页面来源发出跨域请求。
 
+### 反应预测挑战
+
+点页头「挑战」，预测 2-丁炔还原产物的构型，或判断 E2 反应中 β-H 与离去基团的相对位置。作答后，页面会打开已有剧本的 3D 关键帧，再用不同底物进行复测。题目、判题与 3D 联动在浏览器内运行。
+
+- [2-丁炔的还原](https://qingyuluoyu.github.io/organic-chem-3d/?challenge=alkyne)
+- [E2 的反应构象](https://qingyuluoyu.github.io/organic-chem-3d/?challenge=e2)
+
 ### GitHub Pages 自动化部署说明
 - 本仓库已在 `vite.config.ts` 中配置 `base: './'`，确保三维脚本与静态资源在任意二级子路径下正常加载。
 - 工作流文件位于 `.github/workflows/deploy.yml`：每当代码推送到 `main` 主分支时，GitHub Actions 会自动在 `ubuntu-latest`（Node.js 20）环境中执行 `npm install && npm run build`，并将 `./dist` 构建产物发布至 **GitHub Pages**，无需手动上传构建目录。

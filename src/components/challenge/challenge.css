@@ -1,0 +1,33 @@
+.challenge-workspace, .challenge-card { display: grid; gap: 10px; min-width: 0; }
+.challenge-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.challenge-picker, .challenge-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.challenge-picker [aria-pressed="true"] { color: var(--accent-dark); background: var(--accent-soft); border-color: #b6caf3; }
+.challenge-picker .workspace-button, .challenge-actions .workspace-button { min-height: 34px; }
+.challenge-heading { color: var(--text); font-size: 15px; font-weight: 740; line-height: 1.5; scroll-margin-top: 6px; }
+.challenge-context { color: var(--accent-dark); font-size: 12px; font-weight: 690; }
+.challenge-formula { color: var(--text); font-size: 18px; font-weight: 640; }
+.challenge-options { display: grid; gap: 6px; }
+.challenge-options button {
+  min-height: 43px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  border: 1px solid #d8e3f7;
+  border-radius: 8px;
+  background: #f8faff;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+}
+.challenge-options button:not(:disabled):hover { border-color: #afc3ef; background: var(--accent-soft); }
+.challenge-options button[data-feedback="correct"] { border-color: #a8d7c7; background: #ebf8f3; color: #175c48; }
+.challenge-options button[data-feedback="incorrect"] { border-color: #efd0af; background: #fff4e7; color: #76442a; }
+.challenge-options svg { flex-shrink: 0; }
+.challenge-feedback { padding: 8px 9px; border-radius: 8px; color: #76442a; background: #fff4e7; font-size: 12px; line-height: 1.55; }
+.challenge-feedback[data-correct="true"] { color: #175c48; background: #ebf8f3; }
+.challenge-feedback p { margin-top: 3px; }
+.challenge-note { color: var(--muted); font-size: 12px; line-height: 1.55; }
+.challenge-next, .challenge-next:hover:not(:disabled) { justify-self: start; background: var(--accent-dark); border-color: var(--accent-dark); color: white; }
+.challenge-reference { color: var(--accent-dark); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }

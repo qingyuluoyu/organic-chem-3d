@@ -28,6 +28,40 @@ const REACTION_MAP = Object.fromEntries(await Promise.all(reactionModule.REACTIO
   id, await reactionModule.loadReaction(id),
 ])));
 
+test('reaction challenges score the prediction and a different transfer question', async () => {
+  const { getReactionChallenge, scoreChallenge } = await vite.ssrLoadModule('/src/data/reactionChallenges.ts');
+  const alkyne = getReactionChallenge('alkyne');
+  const e2 = getReactionChallenge('e2');
+  assert.equal(getReactionChallenge('unknown'), undefined);
+  assert.equal(scoreChallenge(alkyne.prediction, 'z')?.correct, true);
+  assert.equal(scoreChallenge(alkyne.prediction, 'e')?.correct, false);
+  assert.equal(scoreChallenge(alkyne.transfer, 'e')?.correct, true);
+  assert.equal(scoreChallenge(e2.prediction, 'anti')?.correct, true);
+  assert.equal(scoreChallenge(e2.transfer, 'rotate')?.correct, true);
+  assert.equal(scoreChallenge(e2.transfer, 'absent'), undefined);
+});
+
+test('challenge evidence reaches the authored geometry and measurement', async () => {
+  const { getReactionChallenge } = await vite.ssrLoadModule('/src/data/reactionChallenges.ts');
+  const [cis, trans] = getReactionChallenge('alkyne').evidence;
+  function orientation(evidence) {
+    const reaction = REACTION_MAP[evidence.reactionId];
+    const variant = reaction.variants.find(value => value.id === evidence.variantId);
+    const frame = variant.keyframes.find(value => value.t === evidence.t);
+    for (const atom of evidence.highlightAtoms) assert.ok(frame.positions[atom]);
+    const [left, start, end, right] = ['C1', 'C2', 'C3', 'C4'].map(id => new Vector3(...frame.positions[id]));
+    const axis = end.clone().sub(start).normalize();
+    const projected = direction => direction.addScaledVector(axis, -direction.dot(axis));
+    return projected(left.sub(start)).dot(projected(right.sub(end)));
+  }
+  assert.ok(orientation(cis) > 0, 'The methyl groups point to the same side');
+  assert.ok(orientation(trans) < 0, 'The methyl groups point to opposite sides');
+  const [angle] = getReactionChallenge('e2').evidence;
+  const snapshot = interpolateReactionFrame(REACTION_MAP[angle.reactionId].keyframes, angle.t);
+  assert.ok(angle.measurements);
+  assert.ok(snapshot.measurements.some(item => item.valueText.includes('180')));
+});
+
 function pathsOf(reaction) {
   return reaction.variants ?? [{ keyframes: reaction.keyframes, atoms: reaction.atoms }];
 }

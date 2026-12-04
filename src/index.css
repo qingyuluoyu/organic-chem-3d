@@ -240,7 +240,22 @@ button, input, select { font: inherit; }
 .presentation-cue { margin-top: 7px; max-width: 80ch; color: var(--accent-dark); font-size: clamp(13px, 1.3vw, 18px); line-height: 1.4; }
 .header-actions, .stage-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .lesson-launch[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }
+.challenge-launch { color: var(--accent-dark); }
+.challenge-launch[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }
 .directory-launch img { flex: 0 0 auto; }
+
+.challenge-stage-prompt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  color: var(--accent-dark);
+  font-size: 14px;
+  font-weight: 660;
+  pointer-events: none;
+}
 
 .workspace-button {
   display: inline-flex;
@@ -380,7 +395,6 @@ button, input, select { font: inherit; }
 .stage-legend .legend-isotope { color: #89531c; }
 .stage-hint { position: absolute; right: 13px; bottom: 15px; display: flex; gap: 5px; align-items: center; color: #506789; font-size: 11px; pointer-events: none; }
 .stage-cue { display: none; }
-.phone-inspector-label { display: none; }
 @media (max-width: 1300px) { .stage-hint { display: none; } }
 
 .lab-inspector { min-height: 0; }
@@ -498,12 +512,17 @@ button, input, select { font: inherit; }
   .stage-toolbar { top: 8px; inset-inline: 8px; }
   .stage-legend { left: 8px; bottom: 7px; }
   .variant-select { top: 47px; left: 8px; }
+  .lab-shell[data-challenge-pending="true"] {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "header" "inspector";
+  }
+  .lab-shell[data-challenge-pending="true"] .lab-stage { display: none; }
+  .lab-shell[data-challenge-pending="true"] .lab-inspector { max-height: none; }
 }
 
 @media (max-width: 540px) {
   .lab-shell { --gutter: 6px; border-radius: 0; row-gap: var(--gutter); }
   .lab-header .workspace-button { min-width: 34px; padding: 5px; }
-  .phone-inspector-label { display: inline; }
   .stage-unit { font-size: 11px; }
   .transport-main { gap: 4px; }
   .lab-transport { padding: 6px; }

@@ -16,6 +16,7 @@ import { getCurrentStepIndex, getTeachingSteps } from './utils/teachingSteps';
 import type { LessonApiConfig } from './utils/lessonModel';
 import type { GeneratedLesson, LessonScene } from './utils/lessonGeneration';
 import moleculeMark from './assets/molecule-mark.svg';
+import { getReactionChallenge, type ChallengeEvidence, type ChallengeId } from './data/reactionChallenges';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -39,7 +40,12 @@ export const App = () => {
   const [layers, setLayers] = useState({ orbitals: false, arrows: true, measurements: false });
   const [cameraRequest, setCameraRequest] = useState({ action: 'reset' as 'fit' | 'reset' | 'horizontal', count: 0 });
   const [directoryOpen, setDirectoryOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [challenge, setChallenge] = useState<{ id: ChallengeId; attempt: number } | null>(() => {
+    const direct = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
+    return direct ? { id: direct.id, attempt: 0 } : null;
+  });
+  const [challengeEvidence, setChallengeEvidence] = useState<ChallengeEvidence | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(Boolean(challenge));
   const [showLesson, setShowLesson] = useState(false);
   const [lessonApi, setLessonApi] = useState<LessonApiConfig | null>(null);
   const [generatedLesson, setGeneratedLesson] = useState<GeneratedLesson | null>(null);
@@ -49,15 +55,33 @@ export const App = () => {
   const drawerTrigger = useRef<HTMLButtonElement>(null);
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const lessonTrigger = useRef<HTMLButtonElement>(null);
+  const challengeTrigger = useRef<HTMLButtonElement>(null);
   const classroomTrigger = useRef<HTMLElement>(null);
   const previousInspector = useRef(false);
   const toastTimeout = useRef<number>(0);
 
   const variant = reaction.variants?.find(item => item.id === variantId) ?? reaction.variants?.[0];
   const atoms = variant?.atoms ?? reaction.atoms;
+  const activeChallenge = challenge && getReactionChallenge(challenge.id);
+  const evidenceReady = challengeEvidence && !reactionRequest && reaction.id === challengeEvidence.reactionId
+    && (!challengeEvidence.variantId || variant?.id === challengeEvidence.variantId);
+  const hideScene = Boolean(challenge && !evidenceReady);
+  const showEvidenceAngle = Boolean(evidenceReady && challengeEvidence?.measurements);
+  const showEvidenceArrows = Boolean(evidenceReady && challengeEvidence?.id === 'elimination');
+  const showMeasurements = layers.measurements || showEvidenceAngle;
+  const showArrows = layers.arrows || showEvidenceArrows;
+  const displayAtoms = useMemo(() => {
+    if (!evidenceReady || !challengeEvidence) return atoms;
+    return atoms.map(atom => challengeEvidence.highlightAtoms.includes(atom.id)
+      ? { ...atom, highlightColor: '#4b84ec' }
+      : atom);
+  }, [atoms, challengeEvidence, evidenceReady]);
   const keyframes = variant?.keyframes ?? reaction.keyframes;
   const frames = useMemo(() => keyframes ?? [], [keyframes]);
   const snapshot = useMemo(() => interpolateReactionFrame(frames, progress), [frames, progress]);
+  const displaySnapshot = showEvidenceAngle
+    ? { ...snapshot, measurements: snapshot.measurements.filter(measurement => measurement.type === 'dihedral') }
+    : snapshot;
   const steps = useMemo(() => getTeachingSteps(frames), [frames]);
   const stepIndex = getCurrentStepIndex(steps, progress);
   const step = steps[stepIndex];
@@ -114,12 +138,14 @@ export const App = () => {
 
   function changeReaction(id: string) {
     closeDirectory();
+    clearChallenge();
     void selectReaction(id);
   }
 
   function changeDirectoryMode(mode: SidebarViewMode) {
     setSidebarMode(mode);
     if (mode === 'basic') {
+      clearChallenge();
       setLayers(previous => ({ ...previous, orbitals: false }));
       const firstBasic = BASIC_CURATED_IDS[0];
       if (!reaction.basicTeaching && firstBasic) {
@@ -134,9 +160,36 @@ export const App = () => {
   }
 
   function closeInspector() {
-    if (inspectorOpen) (showLesson ? lessonTrigger : inspectorTrigger).current?.focus();
+    if (inspectorOpen) (challenge ? challengeTrigger : showLesson ? lessonTrigger : inspectorTrigger).current?.focus();
+    clearChallenge();
     setShowLesson(false);
     setInspectorOpen(false);
+  }
+
+  function startChallenge(id: ChallengeId) {
+    ++selectionVersion.current;
+    setReactionRequest(null);
+    setPlaying(false);
+    setShowLesson(false);
+    setInspectorOpen(true);
+    setChallengeEvidence(null);
+    setChallenge(previous => ({ id, attempt: (previous?.attempt ?? 0) + 1 }));
+    updateChallengeLink(id);
+  }
+
+  function clearChallenge() {
+    if (!challenge) return;
+    ++selectionVersion.current;
+    setReactionRequest(null);
+    setChallenge(null);
+    setChallengeEvidence(null);
+    updateChallengeLink(null);
+  }
+
+  function viewChallengeEvidence(evidence: ChallengeEvidence) {
+    setChallengeEvidence(evidence);
+    setCameraRequest(previous => ({ action: 'reset', count: previous.count + 1 }));
+    void selectReaction(evidence.reactionId, evidence.variantId, evidence.t);
   }
 
   function togglePlay() {
@@ -197,7 +250,7 @@ export const App = () => {
         if (presenting) leavePresentation();
         else if (directoryOpen) closeDirectory();
         else if (inspectorOpen) closeInspector();
-      } else if (event.code === 'Space' && event.target === document.body) {
+      } else if (!hideScene && event.code === 'Space' && event.target === document.body) {
         event.preventDefault();
         togglePlay();
       }
@@ -221,7 +274,8 @@ export const App = () => {
   }
 
   return (
-    <div className="lab-shell" data-presentation={presenting} data-inspector={inspectorOpen} data-lesson={showLesson && !presenting}>
+    <div className="lab-shell" data-presentation={presenting} data-inspector={inspectorOpen}
+      data-lesson={(showLesson || Boolean(challenge)) && !presenting} data-challenge-pending={hideScene}>
       {!presenting && (
         <Sidebar
           selectedReactionId={reaction.id}
@@ -249,12 +303,12 @@ export const App = () => {
           ><img src={moleculeMark} alt="" width={24} height={24} /></button>
         )}
         <div className="reaction-heading">
-          <p><span className="chapter-context">{reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{reaction.mechanismType}</p>
-          <h1>{reaction.title}</h1>
+          <p><span className="chapter-context">{challenge ? '分子反应课堂' : reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{challenge ? '反应预测' : reaction.mechanismType}</p>
+          <h1>{activeChallenge?.title ?? reaction.title}</h1>
           {reactionRequest?.status === 'loading' && (
             <p className="reaction-status" role="status">正在载入所选反应…</p>
           )}
-          {reactionRequest?.status === 'error' && (
+          {!challenge && reactionRequest?.status === 'error' && (
             <p className="reaction-status" role="alert">
               反应剧本载入失败。
               <button type="button" onClick={() => {
@@ -272,6 +326,11 @@ export const App = () => {
           </button>
         ) : (
           <div className="header-actions">
+            <button ref={challengeTrigger} type="button" className="workspace-button challenge-launch"
+              aria-label="反应预测挑战" aria-pressed={Boolean(challenge)} aria-controls="reaction-inspector"
+              onClick={() => challenge ? closeInspector() : startChallenge('alkyne')}>
+              <Crosshair size={16} /><span>挑战</span>
+            </button>
             <button
               ref={lessonTrigger}
               type="button"
@@ -282,12 +341,13 @@ export const App = () => {
               onClick={() => {
                 if (showLesson) closeInspector();
                 else {
+                  clearChallenge();
                   setShowLesson(true);
                   setInspectorOpen(true);
                 }
               }}
             ><BookOpenCheck size={17} /><span className="lesson-launch-label">教案</span></button>
-            <details className="tool-menu classroom-menu">
+            {!challenge && <details className="tool-menu classroom-menu">
               <summary className="workspace-button" ref={classroomTrigger} aria-label="课堂工具">
                 <Presentation size={16} /><span className="wide-label">课堂工具</span><ChevronDown size={13} className="wide-label" />
               </summary>
@@ -295,27 +355,32 @@ export const App = () => {
                 <button className="tool-option" type="button" onClick={enterPresentation}><Maximize2 size={17} />课堂演示</button>
                 <button className="tool-option" type="button" onClick={exportPNG}><ImageDown size={17} />导出透明 PNG</button>
               </div>
-            </details>
+            </details>}
             <button
               ref={inspectorTrigger}
               type="button"
               className="workspace-button mobile-entry"
               aria-label="查看机理"
-              aria-expanded={inspectorOpen && !showLesson}
+              aria-expanded={inspectorOpen && !showLesson && !challenge}
               aria-controls="reaction-inspector"
               onClick={() => {
-                if (inspectorOpen && !showLesson) closeInspector();
+                if (inspectorOpen && !showLesson && !challenge) closeInspector();
                 else {
+                  clearChallenge();
                   setShowLesson(false);
                   setInspectorOpen(true);
                 }
               }}
-            ><PanelRightOpen size={17} /><span className="phone-inspector-label">机理</span></button>
+            ><PanelRightOpen size={17} /></button>
           </div>
         )}
       </header>
 
       <main className="lab-stage" aria-label="三维分子模型">
+        {hideScene ? <div className="challenge-stage-prompt">
+          <Crosshair size={28} aria-hidden="true" />
+          <p>{challengeEvidence ? '3D 证据' : '作答后查看 3D 证据'}</p>
+        </div> : <>
         <div className="stage-toolbar">
           <div className="stage-unit">
             <span className="stage-icon"><Atom size={16} /></span><span>{reaction.schematic ? '3D 键连示意' : '分子视图'}</span>
@@ -331,15 +396,18 @@ export const App = () => {
             <details className="tool-menu">
               <summary className="workspace-button stage-button"><Layers3 size={16} />图层<ChevronDown size={12} /></summary>
               <div className="tool-content layer-menu">
-                {!reaction.schematic && LAYERS.map(({ key, label }) => (
-                  <button
+                {!reaction.schematic && LAYERS.map(({ key, label }) => {
+                  const pressed = key === 'measurements' ? showMeasurements : key === 'arrows' ? showArrows : layers[key];
+                  const fixed = key === 'measurements' && showEvidenceAngle || key === 'arrows' && showEvidenceArrows;
+                  return <button
                     type="button"
                     key={key}
                     className="tool-option layer-option"
-                    aria-pressed={layers[key]}
+                    aria-pressed={pressed}
+                    disabled={fixed}
                     onClick={() => setLayers(previous => ({ ...previous, [key]: !previous[key] }))}
-                  >{label}<span className="layer-check">{layers[key] && <Check size={15} />}</span></button>
-                ))}
+                  >{label}<span className="layer-check">{pressed && <Check size={15} />}</span></button>;
+                })}
                 {!reaction.schematic && <div className="tool-divider" />}
                 <button className="tool-option" type="button" onClick={() => setCameraRequest(previous => ({ action: 'reset', count: previous.count + 1 }))}><RotateCcw size={16} />重置视角</button>
                 <button className="tool-option" type="button" onClick={() => setCameraRequest(previous => ({ action: 'horizontal', count: previous.count + 1 }))}><ArrowRightLeft size={16} />横置视角</button>
@@ -347,7 +415,7 @@ export const App = () => {
             </details>
           </div>
         </div>
-        {reaction.variants && (
+        {!challenge && reaction.variants && (
           <label className="variant-select">
             <Crosshair size={14} />
             <select aria-label="反应条件" value={variant?.id ?? ''} onChange={event => {
@@ -365,11 +433,11 @@ export const App = () => {
               reaction={reaction}
               pathId={variant?.id ?? reaction.id}
               keyframes={frames}
-              atoms={atoms}
-              snapshot={snapshot}
+              atoms={displayAtoms}
+              snapshot={displaySnapshot}
               showOrbitals={layers.orbitals}
-              showArrows={layers.arrows}
-              showMeasurements={layers.measurements}
+              showArrows={showArrows}
+              showMeasurements={showMeasurements}
               cameraRequest={cameraRequest}
             />
           </Suspense>
@@ -382,12 +450,13 @@ export const App = () => {
           ))}
           {isotope && <span className="legend-isotope">{isotope} 示踪</span>}
           {layers.orbitals && snapshot.orbitals.length > 0 && <><span className="legend-plus">ψ(+)</span><span className="legend-minus">ψ(−)</span></>}
-          {layers.arrows && [...new Set(snapshot.arrows.map(arrow => arrow.type))].map(type => (
+          {showArrows && [...new Set(snapshot.arrows.map(arrow => arrow.type))].map(type => (
             <span key={type} className={type === 'fishhook' ? 'legend-isotope' : 'legend-plus'}>{type === 'fishhook' ? '鱼钩 1e⁻' : '弯箭头 2e⁻'}</span>
           ))}
         </div>
         {!presenting && step && <p className="stage-cue"><Crosshair size={15} />{step.cue}</p>}
         <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>
+        </>}
       </main>
 
       {!presenting && (
@@ -403,6 +472,14 @@ export const App = () => {
           onClose={closeInspector}
           isBasicMode={sidebarMode === 'basic'}
           showLesson={showLesson}
+          challenge={challenge ? {
+            ...challenge,
+            activeEvidence: challengeEvidence,
+            loading: reactionRequest?.status === 'loading',
+            loadFailed: reactionRequest?.status === 'error',
+            onChoose: startChallenge,
+            onViewEvidence: viewChallengeEvidence,
+          } : undefined}
           lessonApi={lessonApi}
           onLessonApiChange={setLessonApi}
           generator={{
@@ -413,7 +490,7 @@ export const App = () => {
         />
       )}
 
-      <BottomControls
+      {!hideScene && <BottomControls
         isPlaying={playing}
         speed={speed}
         progress={progress}
@@ -422,11 +499,18 @@ export const App = () => {
         onTogglePlay={togglePlay}
         onChangeSpeed={setSpeed}
         onSeek={seek}
-      />
+      />}
 
       <div className="workspace-toast" role="status">{toast}</div>
     </div>
   );
 };
+
+function updateChallengeLink(id: ChallengeId | null) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set('challenge', id);
+  else url.searchParams.delete('challenge');
+  window.history.replaceState(window.history.state, '', url);
+}
 
 export default App;

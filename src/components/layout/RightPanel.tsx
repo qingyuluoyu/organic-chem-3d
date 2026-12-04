@@ -8,9 +8,14 @@ import { EnergyDiagram } from '../energy/EnergyDiagram';
 import { SceneLoadBoundary } from '../viewer/SceneLoadBoundary';
 import type { LessonApiConfig } from '../../utils/lessonModel';
 import type { LessonGenerationState } from '../../utils/lessonGeneration';
+import type { ChallengeWorkspaceProps } from '../challenge/ChallengeWorkspace';
 
 const LessonWorkspace = lazy(() =>
   import('../lesson/LessonWorkspace').then(module => ({ default: module.LessonWorkspace }))
+);
+
+const ChallengeWorkspace = lazy(() =>
+  import('../challenge/ChallengeWorkspace').then(module => ({ default: module.ChallengeWorkspace }))
 );
 
 interface RightPanelProps {
@@ -25,12 +30,13 @@ interface RightPanelProps {
   onClose: () => void;
   isBasicMode: boolean;
   showLesson: boolean;
+  challenge?: ChallengeWorkspaceProps;
   lessonApi: LessonApiConfig | null;
   onLessonApiChange: (config: LessonApiConfig | null) => void;
   generator: LessonGenerationState;
 }
 
-export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, variant, onSeek, isOpen, onClose, isBasicMode, showLesson, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
+export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, variant, onSeek, isOpen, onClose, isBasicMode, showLesson, challenge, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
   const [view, setView] = useState<'mechanism' | 'energy'>('mechanism');
   const [expanded, setExpanded] = useState(false);
   const [visitedLesson, setVisitedLesson] = useState(showLesson);
@@ -38,6 +44,9 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
   const basic = isBasicMode ? reaction.basicTeaching : undefined;
   const step = steps[stepIndex];
   const description = step && (basic?.simplifiedSteps[Math.min(step.frameIndex, basic.simplifiedSteps.length - 1)] ?? step.frame.description);
+  const challengeAttempt = challenge?.attempt;
+  const panelTitle = challenge ? '反应预测挑战' : showLesson ? '课堂教案' : '反应解析';
+  const panelLabel = challenge ? '挑战' : showLesson ? '教案' : '解析';
 
   useEffect(() => {
     if (showLesson) {
@@ -46,25 +55,29 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
     }
   }, [showLesson]);
 
+  useEffect(() => {
+    if (challengeAttempt !== undefined) setExpanded(true);
+  }, [challengeAttempt]);
+
   function switchView(next: 'mechanism' | 'energy') {
     setView(next);
     contentRef.current?.scrollTo(0, 0);
   }
 
   return (
-    <aside id="reaction-inspector" aria-label={showLesson ? '课堂教案' : reaction.schematic ? '键连变化解析' : '反应机理与能量'} className="lab-inspector" data-open={isOpen} data-view={reaction.schematic ? 'mechanism' : view} data-expanded={expanded}>
+    <aside id="reaction-inspector" aria-label={challenge || showLesson ? panelTitle : reaction.schematic ? '键连变化解析' : '反应机理与能量'} className="lab-inspector" data-open={isOpen} data-view={reaction.schematic ? 'mechanism' : view} data-expanded={expanded}>
       <div className="inspector-heading">
-        <span className="inspector-icon">{showLesson ? <BookOpenCheck size={18} /> : <FlaskConical size={18} />}</span>
-        <strong>{showLesson ? '课堂教案' : '反应解析'}</strong>
+        <span className="inspector-icon">{challenge ? <Crosshair size={18} /> : showLesson ? <BookOpenCheck size={18} /> : <FlaskConical size={18} />}</span>
+        <strong>{panelTitle}</strong>
         <div className="inspector-actions mobile-entry">
-          <button className="workspace-button inspector-resize" type="button" aria-label={(expanded ? '收起' : '展开') + (showLesson ? '教案' : '解析')} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><ChevronsUpDown size={16} /></button>
-          <button className="workspace-button" type="button" aria-label={showLesson ? '关闭教案' : '关闭机理'} onClick={() => {
+          <button className="workspace-button inspector-resize" type="button" aria-label={(expanded ? '收起' : '展开') + panelLabel} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><ChevronsUpDown size={16} /></button>
+          <button className="workspace-button" type="button" aria-label={'关闭' + (challenge || showLesson ? panelLabel : '机理')} onClick={() => {
             setExpanded(false);
             onClose();
           }}><X size={17} /></button>
         </div>
       </div>
-      {!showLesson && !reaction.schematic && <div className="inspector-tabs mobile-entry" aria-label="查看内容">
+      {!challenge && !showLesson && !reaction.schematic && <div className="inspector-tabs mobile-entry" aria-label="查看内容">
         <button type="button" aria-pressed={view === 'mechanism'} onClick={() => switchView('mechanism')}>机理</button>
         <button type="button" aria-pressed={view === 'energy'} onClick={() => switchView('energy')}>能量</button>
       </div>}
@@ -85,7 +98,19 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
           </SceneLoadBoundary>
         </div>
       )}
-      {!showLesson && <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
+      {challenge && (
+        <div className="inspector-scroll" key={challenge.id + '-' + challenge.attempt}>
+          <SceneLoadBoundary fallback={<p className="inspector-section" role="alert">挑战载入失败，请刷新页面重试。</p>}>
+            <Suspense fallback={<p className="inspector-section" role="status">正在打开挑战…</p>}>
+              <ChallengeWorkspace {...challenge} onViewEvidence={evidence => {
+                setExpanded(false);
+                challenge.onViewEvidence(evidence);
+              }} />
+            </Suspense>
+          </SceneLoadBoundary>
+        </div>
+      )}
+      {!challenge && !showLesson && <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
         <div className="mechanism-content">
           {step && (
             <section className="observation-card" data-kind={step.kind}>
