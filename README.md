@@ -4,17 +4,17 @@
 
 ### Organic Chemistry 3D Reaction Lab
 
-[![Online Demo](https://img.shields.io/badge/🌐_在线体验-GitHub_Pages-0ea5e9?style=for-the-badge)](https://zongjack8-art.github.io/organic-chem-3d/)
+[![Online Demo](https://img.shields.io/badge/🌐_在线体验-GitHub_Pages-0ea5e9?style=for-the-badge)](https://qingyuluoyu.github.io/organic-chem-3d/)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js_%2F_R3F-0.169-000000?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Deploy](https://img.shields.io/badge/Deploy-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/zongjack8-art/organic-chem-3d/actions)
+[![Deploy](https://img.shields.io/badge/Deploy-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/qingyuluoyu/organic-chem-3d/actions)
 
 **兼顾大学《有机化学》立体反应机理深度学习与中学 / 微格课堂可视化教学演示的 Web 3D 交互实验平台**
 
-👉 **永久在线体验入口：[https://zongjack8-art.github.io/organic-chem-3d/](https://zongjack8-art.github.io/organic-chem-3d/)**
+👉 **在线体验 [3D 有机化学反应实验室](https://qingyuluoyu.github.io/organic-chem-3d/)**
 
 </div>
 
@@ -175,7 +175,7 @@ organic-chem-3d-lab/
 
 ```bash
 # 1. 克隆仓库到本地
-git clone https://github.com/zongjack8-art/organic-chem-3d.git
+git clone https://github.com/qingyuluoyu/organic-chem-3d.git
 cd organic-chem-3d
 
 # 2. 安装项目依赖
