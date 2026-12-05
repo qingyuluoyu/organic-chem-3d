@@ -7,11 +7,19 @@ interface InquiryChoice {
   label: string;
 }
 
+interface InquiryPanel {
+  formula: string;
+  caption: string;
+  clue?: string;
+  evidence?: string;
+}
+
 interface InquiryCondition {
   name: string;
   detail: string;
-  before: { formula: string; caption: string };
-  after: { formula: string; caption: string };
+  before: InquiryPanel;
+  after: InquiryPanel;
+  confirmed: { formula?: string; caption: string; evidence: string };
 }
 
 export interface ReactionInquiry {
@@ -42,15 +50,25 @@ export const RELATION_CHOICES = [
 ];
 
 const BUTYNE = { formula: 'CH₃–C≡C–CH₃', caption: '2-丁炔' };
+const BUTENE = { formula: 'CH₃–CH=CH–CH₃', caption: '主要有机产物' };
 const NEUTRALIZATION = { formula: 'H⁺(aq) + OH⁻(aq) → H₂O(l)', caption: '中和后的粒子' };
+const NEUTRALIZATION_EVIDENCE = { caption: '净离子变化相同', evidence: 'H⁺ 与 OH⁻ 生成水' };
 
 export const INQUIRIES: ReactionInquiry[] = [
   {
     id: 'alkyne', label: '炔烃还原', title: '同一种炔烃，两种还原结果？',
     fixed: '底物 2-丁炔', variable: '还原条件', visual: '结构',
     conditions: [
-      { name: 'Lindlar 催化氢化', detail: 'H₂／Lindlar', before: BUTYNE, after: { formula: '(Z)-CH₃CH=CHCH₃', caption: 'Z-2-丁烯' } },
-      { name: '金属钠／液氨还原', detail: 'Na／NH₃(l)', before: BUTYNE, after: { formula: '(E)-CH₃CH=CHCH₃', caption: 'E-2-丁烯' } },
+      {
+        name: 'Lindlar 催化氢化', detail: 'H₂／Lindlar', before: BUTYNE,
+        after: { ...BUTENE, clue: '两个甲基位于双键同侧' },
+        confirmed: { formula: '(Z)-CH₃CH=CHCH₃', caption: 'Z-2-丁烯', evidence: '甲基同侧' },
+      },
+      {
+        name: '金属钠／液氨还原', detail: 'Na／NH₃(l)', before: BUTYNE,
+        after: { ...BUTENE, clue: '两个甲基分居双键两侧' },
+        confirmed: { formula: '(E)-CH₃CH=CHCH₃', caption: 'E-2-丁烯', evidence: '甲基分居两侧' },
+      },
     ],
     prediction: 'A、B 主要产物的空间结构会相同吗？', answer: 'different',
     evidence: [
@@ -59,11 +77,11 @@ export const INQUIRIES: ReactionInquiry[] = [
     ],
     correctEvidence: 'substituents',
     evidenceHint: '两组中央碳都形成双键。改为比较双键两端的两个甲基。',
-    conclusion: 'A 的两个甲基位于双键同侧，B 的两个甲基分居两侧，分别得到 Z 和 E 构型。',
+    conclusion: 'Lindlar 催化氢化得到 Z-2-丁烯，两个甲基同侧。金属钠／液氨还原得到 E-2-丁烯，两个甲基分居两侧。',
     transfer: '底物换成 3-己炔。在 B 条件下，产物的两个乙基在双键同侧还是两侧？',
     transferChoices: [{ id: 'same', label: '同侧' }, { id: 'different', label: '两侧' }],
     transferAnswer: 'different',
-    transferExplanation: '两个乙基分居双键两侧，得到 E-3-己烯。',
+    transferExplanation: '3-己炔在金属钠／液氨条件下得到 E-3-己烯，两个乙基分居双键两侧。',
     transferHint: '保留 B 的还原条件。比较取代基从甲基换成乙基后，双键两侧的排列是否改变。',
     reference: 'https://openstax.org/books/organic-chemistry/pages/9-5-reduction-of-alkynes',
   },
@@ -71,8 +89,8 @@ export const INQUIRIES: ReactionInquiry[] = [
     id: 'neutralization', label: '酸碱中和', title: '换一种酸，净变化会变吗？',
     fixed: '碱 NaOH(aq) · 等物质的量中和', variable: '酸的种类', visual: '粒子',
     conditions: [
-      { name: '盐酸与氢氧化钠', detail: 'HCl(aq)', before: { formula: 'HCl(aq) + NaOH(aq)', caption: '反应物中的离子' }, after: NEUTRALIZATION },
-      { name: '硝酸与氢氧化钠', detail: 'HNO₃(aq)', before: { formula: 'HNO₃(aq) + NaOH(aq)', caption: '反应物中的离子' }, after: NEUTRALIZATION },
+      { name: '盐酸与氢氧化钠', detail: 'HCl(aq)', before: { formula: 'HCl(aq) + NaOH(aq)', caption: '反应物中的离子' }, after: NEUTRALIZATION, confirmed: NEUTRALIZATION_EVIDENCE },
+      { name: '硝酸与氢氧化钠', detail: 'HNO₃(aq)', before: { formula: 'HNO₃(aq) + NaOH(aq)', caption: '反应物中的离子' }, after: NEUTRALIZATION, confirmed: NEUTRALIZATION_EVIDENCE },
     ],
     prediction: 'A、B 中真正发生变化的粒子会相同吗？', answer: 'same',
     evidence: [
@@ -81,15 +99,22 @@ export const INQUIRIES: ReactionInquiry[] = [
     ],
     correctEvidence: 'reacting',
     evidenceHint: 'Cl⁻ 和 NO₃⁻ 在各组反应前后仍留在溶液中。比较实际发生变化的粒子。',
-    conclusion: '两组都由 H⁺ 与 OH⁻ 生成水，更换的阴离子仍留在溶液中。',
+    conclusion: '盐酸和硝酸分别与 NaOH 反应，两组都由 H⁺ 与 OH⁻ 生成水。Cl⁻ 和 NO₃⁻ 都是旁观离子。',
     transfer: '把 NaOH 换成 KOH，强酸与强碱中和的净离子方程式会改变吗？',
     transferChoices: [{ id: 'same', label: '保持相同' }, { id: 'different', label: '发生改变' }],
     transferAnswer: 'same',
-    transferExplanation: 'K⁺ 仍是旁观离子，净变化依然是 H⁺ 与 OH⁻ 生成水。',
+    transferExplanation: '换用 KOH 后，K⁺ 仍是旁观离子，净离子方程式依然是 H⁺(aq) + OH⁻(aq) → H₂O(l)。',
     transferHint: 'KOH 同样提供 OH⁻。比较 Na⁺ 换成 K⁺ 会影响哪一处。',
     reference: 'https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions',
   },
 ];
+
+export function getInquiryPanel(condition: InquiryCondition, stage: InquiryStage, phase: InquiryPhase): InquiryPanel {
+  const panel = condition[stage];
+  if (stage !== 'after' || (phase !== 'transfer' && phase !== 'done')) return panel;
+  const { caption, evidence, formula = panel.formula } = condition.confirmed;
+  return { caption, evidence, formula };
+}
 
 export interface InquiryProgress {
   phase: InquiryPhase;

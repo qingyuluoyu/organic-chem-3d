@@ -35,6 +35,14 @@ function readInquiry(): InquiryId | null {
   return id === 'alkyne' || id === 'neutralization' ? id : null;
 }
 
+function readInquiryRecording() {
+  return Boolean(readInquiry()) && new URLSearchParams(window.location.search).get('recording') === '1';
+}
+
+function requestPageFullscreen() {
+  document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
 export const App = () => {
   const [reaction, setReaction] = useState(DEFAULT_REACTION);
   const [reactionRequest, setReactionRequest] = useState<{ id: string; status: 'loading' | 'error' } | null>(null);
@@ -48,6 +56,8 @@ export const App = () => {
   const [cameraRequest, setCameraRequest] = useState({ action: 'reset' as 'fit' | 'reset' | 'horizontal', count: 0 });
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [inquiry, setInquiry] = useState(readInquiry);
+  const [inquiryRecording, setInquiryRecording] = useState(readInquiryRecording);
+  const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement));
   const [challenge, setChallenge] = useState<{ id: ChallengeId; attempt: number } | null>(() => {
     const direct = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
     return direct ? { id: direct.id, attempt: 0 } : null;
@@ -150,8 +160,11 @@ export const App = () => {
   useEffect(() => {
     function syncRoute() {
       const id = readInquiry();
+      const recording = readInquiryRecording();
       if (id) setPlaying(false);
       setInquiry(id);
+      setInquiryRecording(recording);
+      if (inquiryRecording && !recording && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 
       const nextChallenge = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
       if (nextChallenge?.id === challenge?.id) return;
@@ -165,7 +178,7 @@ export const App = () => {
     }
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
-  }, [challenge?.id]);
+  }, [challenge?.id, inquiryRecording]);
 
   useEffect(() => {
     if (!inquiry && wasInInquiry.current) (inquiryTrigger.current ?? challengeTrigger.current)?.focus();
@@ -184,19 +197,42 @@ export const App = () => {
     const url = new URL(window.location.href);
     url.searchParams.set('inquiry', id);
     if (inquiry) window.history.replaceState(window.history.state, '', url);
-    else window.history.pushState({ chemistryInquiry: true }, '', url);
+    else {
+      url.searchParams.delete('recording');
+      window.history.pushState({ chemistryInquiry: true }, '', url);
+    }
     setInquiry(id);
   }
 
   function closeInquiry() {
+    if (inquiryRecording && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (window.history.state?.chemistryInquiry) {
       window.history.back();
       return;
     }
     const url = new URL(window.location.href);
     url.searchParams.delete('inquiry');
+    url.searchParams.delete('recording');
     window.history.replaceState(window.history.state, '', url);
     setInquiry(null);
+    setInquiryRecording(false);
+  }
+
+  function updateInquiryRecording(recording: boolean) {
+    const url = new URL(window.location.href);
+    if (recording) url.searchParams.set('recording', '1');
+    else url.searchParams.delete('recording');
+    window.history.replaceState(window.history.state, '', url);
+    setInquiryRecording(recording);
+  }
+
+  function toggleInquiryRecording() {
+    updateInquiryRecording(!inquiryRecording);
+    if (inquiryRecording) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } else {
+      requestPageFullscreen();
+    }
   }
 
   function changeReaction(id: string) {
@@ -291,7 +327,7 @@ export const App = () => {
     setInspectorOpen(false);
     setDirectoryOpen(false);
     setPresenting(true);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    requestPageFullscreen();
   }
 
   function leavePresentation() {
@@ -302,16 +338,22 @@ export const App = () => {
 
   useEffect(() => {
     function onFullscreenChange() {
-      if (presenting && !document.fullscreenElement) restoreWorkspace();
+      const active = Boolean(document.fullscreenElement);
+      setFullscreen(active);
+      if (presenting && !active) restoreWorkspace();
+      if (inquiry && inquiryRecording && !active) updateInquiryRecording(false);
     }
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, [presenting]);
+  }, [presenting, inquiry, inquiryRecording]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (inquiry) {
-        if (event.key === 'Escape' && !(event.target instanceof HTMLSelectElement)) closeInquiry();
+        if (event.key === 'Escape' && !(event.target instanceof HTMLSelectElement)) {
+          if (inquiryRecording) toggleInquiryRecording();
+          else closeInquiry();
+        }
         return;
       }
       if (event.key === 'Escape') {
@@ -348,7 +390,8 @@ export const App = () => {
       <button type="button" className="workspace-button" onClick={closeInquiry}>返回课堂</button>
     </main>}>
       <Suspense fallback={<main className="scene-load-state inquiry-entry-state" role="status">正在打开反应探究…</main>}>
-        <InquiryWorkspace id={inquiry} onChoose={openInquiry} onClose={closeInquiry} />
+        <InquiryWorkspace id={inquiry} recording={inquiryRecording} onChoose={openInquiry} onClose={closeInquiry}
+          onToggleRecording={toggleInquiryRecording} onFullscreen={!fullscreen && document.fullscreenEnabled ? requestPageFullscreen : undefined} />
       </Suspense>
     </SceneLoadBoundary>
   );

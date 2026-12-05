@@ -334,6 +334,22 @@ test('inquiry records the original prediction and only completes after valid evi
   }
 });
 
+test('inquiry reserves product names and evidence annotations for confirmed observations', async () => {
+  const { INQUIRIES, getInquiryPanel } = await vite.ssrLoadModule('/src/data/reactionInquiries.ts');
+  const [alkyne, neutralization] = INQUIRIES;
+  const [lindlar, liquidAmmonia] = alkyne.conditions;
+  const firstLook = getInquiryPanel(lindlar, 'after', 'observe');
+  assert.equal(firstLook.caption, '主要有机产物');
+  assert.equal(firstLook.formula, 'CH₃–CH=CH–CH₃');
+  assert.equal(firstLook.evidence, undefined);
+  assert.match(firstLook.clue, /双键同侧/);
+  assert.equal(getInquiryPanel(lindlar, 'after', 'transfer').evidence, '甲基同侧');
+  assert.equal(getInquiryPanel(liquidAmmonia, 'after', 'done').caption, 'E-2-丁烯');
+  assert.equal(getInquiryPanel(lindlar, 'before', 'done').evidence, undefined);
+  assert.equal(getInquiryPanel(neutralization.conditions[0], 'after', 'done').evidence,
+    getInquiryPanel(neutralization.conditions[1], 'after', 'done').evidence);
+});
+
 test('alkyne inquiry uses the authored endpoints and isolates the same carbon skeleton in both paths', async () => {
   const { buildAlkyneStructures, projectInquiryPoint } = await vite.ssrLoadModule('/src/components/inquiry/alkyneStructures.ts');
   const frames = buildAlkyneStructures(REACTION_MAP['ch5-alkyne-reduction']);

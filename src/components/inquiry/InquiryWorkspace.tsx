@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, Maximize2, Minimize2 } from 'lucide-react';
 import moleculeMark from '../../assets/molecule-mark.svg';
 import { loadReaction } from '../../data/reactions';
 import {
-  advanceInquiry, INITIAL_INQUIRY_PROGRESS, INQUIRIES, RELATION_CHOICES,
+  advanceInquiry, getInquiryPanel, INITIAL_INQUIRY_PROGRESS, INQUIRIES, RELATION_CHOICES,
   type InquiryId, type InquiryProgress, type InquiryStage, type ReactionInquiry,
 } from '../../data/reactionInquiries';
 import { buildAlkyneStructures } from './alkyneStructures';
@@ -23,10 +23,13 @@ interface Attempt {
 const INITIAL_ATTEMPT: Attempt = { progress: INITIAL_INQUIRY_PROGRESS, stage: 'before', view: 'visual', angle: 0 };
 const choiceLabel = (choices: { id: string; label: string }[], id: string | null) => choices.find(choice => choice.id === id)?.label;
 
-export default function InquiryWorkspace({ id, onChoose, onClose }: {
+export default function InquiryWorkspace({ id, recording, onChoose, onClose, onToggleRecording, onFullscreen }: {
   id: InquiryId;
+  recording: boolean;
   onChoose: (id: InquiryId) => void;
   onClose: () => void;
+  onToggleRecording: () => void;
+  onFullscreen?: () => void;
 }) {
   const task = INQUIRIES.find(item => item.id === id) ?? INQUIRIES[0];
   const [attempts, setAttempts] = useState<Partial<Record<InquiryId, Attempt>>>({});
@@ -36,6 +39,7 @@ export default function InquiryWorkspace({ id, onChoose, onClose }: {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const titleHeading = useRef<HTMLHeadingElement>(null);
   const questionHeading = useRef<HTMLHeadingElement>(null);
+  const recordingToggle = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
   const { progress, stage, view, angle } = attempts[id] ?? INITIAL_ATTEMPT;
   const phase = progress.phase;
@@ -86,6 +90,9 @@ export default function InquiryWorkspace({ id, onChoose, onClose }: {
       if (previous.progress.phase === 'predict' && next.phase === 'observe') {
         return { ...current, [id]: { ...previous, progress: next, stage: 'after', view: 'visual' } };
       }
+      if (previous.progress.phase === 'observe' && next.phase === 'transfer') {
+        return { ...current, [id]: { ...previous, progress: next, stage: 'after' } };
+      }
       return { ...current, [id]: { ...previous, progress: next } };
     });
   }
@@ -100,19 +107,31 @@ export default function InquiryWorkspace({ id, onChoose, onClose }: {
     onChoose={choice => act({ type: 'choose', choice })} onSubmit={() => act({ type: 'submit' })} />;
 
   return (
-    <div className="reaction-inquiry">
+    <div className="reaction-inquiry" data-recording={recording}>
       <header className="ri-top">
         <button className="ri-brand" type="button" aria-label="返回课堂" onClick={onClose}>
           <ArrowLeft size={15} aria-hidden="true" /><img src={moleculeMark} width={28} height={28} alt="" /><span>分子反应课堂</span>
         </button>
-        <label className="ri-task-picker"><span>当前探究</span>
-          <select aria-label="当前探究" value={id} onChange={event => {
-            const next = INQUIRIES.find(item => item.id === event.target.value);
-            if (next) onChoose(next.id);
+        <div className="ri-tools">
+          <label className="ri-task-picker"><span>当前探究</span>
+            <select aria-label="当前探究" value={id} onChange={event => {
+              const next = INQUIRIES.find(item => item.id === event.target.value);
+              if (next) onChoose(next.id);
+            }}>
+              {INQUIRIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+          {recording && onFullscreen && <button className="ri-record-toggle ri-native-fullscreen" type="button" aria-label="全屏录演" onClick={() => {
+            recordingToggle.current?.focus({ preventScroll: true });
+            onFullscreen();
           }}>
-            {INQUIRIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
+            <Maximize2 size={15} aria-hidden="true" /><span>全屏</span>
+          </button>}
+          <button ref={recordingToggle} className="ri-record-toggle" type="button" aria-label={recording ? '退出录演' : '录演模式'} data-active={recording} onClick={onToggleRecording}>
+            {recording ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+            <span>{recording ? '退出录演' : '录演模式'}</span>
+          </button>
+        </div>
       </header>
 
       <main className="ri-page">
@@ -147,19 +166,24 @@ export default function InquiryWorkspace({ id, onChoose, onClose }: {
               <div className="ri-comparison">
                 {task.conditions.map((condition, index) => {
                   const label = index === 0 ? 'A' : 'B';
-                  const item = condition[stage];
+                  const item = getInquiryPanel(condition, stage, phase);
                   const structure = structures?.[index][stage];
                   return (
                     <article className="ri-panel" data-condition={label.toLowerCase()} key={label}>
                       <div className="ri-condition"><span className="ri-letter">{label}</span><div><h2>{condition.name}</h2><p>{condition.detail}</p></div></div>
                       <div className="ri-image">
-                        {view === 'symbols' ? <p className="ri-formula">{item.formula}</p>
+                        {view === 'symbols' ? <div className="ri-symbols">
+                          <p className="ri-formula">{item.formula}</p>
+                          {item.clue && <p className="ri-symbol-clue">{item.clue}</p>}
+                        </div>
                           : id === 'neutralization' ? <Particles label={label} stage={stage} selected={progress.evidence} onMark={mark} />
-                          : structure ? <StructureDiagram structure={structure} angle={angle} group={label} caption={item.caption}
+                          : structure ? <StructureDiagram structure={structure} angle={angle} group={label} caption={item.caption} description={item.clue}
                             selected={progress.evidence} onMark={stage === 'after' ? mark : undefined} />
                           : <p className="ri-loading">{loadError ? item.formula : '正在载入结构…'}</p>}
                       </div>
-                      <p className="ri-caption">{id === 'neutralization' && stage === 'after' && view === 'symbols' ? '净离子方程式' : item.caption}</p>
+                      {item.evidence ? <p className="ri-evidence-callout">
+                        <strong>{label} · {item.evidence}</strong><span>{item.caption}</span>
+                      </p> : <p className="ri-caption">{id === 'neutralization' && stage === 'after' && view === 'symbols' ? '净离子方程式' : item.caption}</p>}
                     </article>
                   );
                 })}
@@ -217,7 +241,7 @@ function Notebook({ task, progress, heading, onChoose, onSubmit }: {
   const options = phase === 'predict' ? RELATION_CHOICES : phase === 'observe' ? task.evidence : task.transferChoices;
   const selected = phase === 'predict' ? prediction : phase === 'observe' ? evidence : transfer;
   const feedback = phase === 'observe' && retry ? task.evidenceHint : phase === 'transfer' && retry ? task.transferHint
-    : phase === 'transfer' ? task.conclusion : phase === 'done' ? task.transferExplanation : '';
+    : phase === 'transfer' ? task.conclusion : '';
 
   return (
     <section className="ri-notebook" aria-label="探究记录">
@@ -226,9 +250,8 @@ function Notebook({ task, progress, heading, onChoose, onSubmit }: {
         <h2 ref={heading} tabIndex={-1}>{title}</h2>
         {phase === 'done' ? (
           <dl className="ri-result-record">
-            <div><dt>引用证据</dt><dd>{choiceLabel(task.evidence, evidence)}</dd></div>
-            <div><dt>最终判断</dt><dd>{finalChoice}</dd></div>
-            <div><dt>复测通过</dt><dd>{choiceLabel(task.transferChoices, transfer)}</dd></div>
+            <div><dt>本题结论</dt><dd>{task.conclusion}</dd></div>
+            <div><dt>复测通过</dt><dd>{task.transferExplanation}</dd></div>
           </dl>
         ) : (
           <>

@@ -1,16 +1,18 @@
 import { useId } from 'react';
 import { projectInquiryPoint, type InquiryStructure } from './alkyneStructures';
 
-export function StructureDiagram({ structure, angle, group, caption, selected, onMark }: {
+export function StructureDiagram({ structure, angle, group, caption, description, selected, onMark }: {
   structure: InquiryStructure;
   angle: number;
   group: 'A' | 'B';
   caption: string;
+  description?: string;
   selected: string | null;
   onMark?: (id: string) => void;
 }) {
   const carbon = useId();
   const hydrogen = useId();
+  const descriptionId = useId();
   const points = Object.fromEntries(structure.atoms.map(atom => [atom.id, projectInquiryPoint(structure.positions[atom.id], angle)]));
   const atoms = [...structure.atoms].sort((a, b) => points[a.id].depth - points[b.id].depth);
   const methyl = points.C1;
@@ -18,7 +20,8 @@ export function StructureDiagram({ structure, angle, group, caption, selected, o
 
   return (
     <div className="ri-structure">
-      <svg viewBox="0 0 280 184" role="img" aria-label={`${group} 组 ${caption}球棍结构`}>
+      <svg viewBox="0 0 280 184" role="img" aria-label={`${group} 组 ${caption}球棍结构`} aria-describedby={description ? descriptionId : undefined}>
+        {description && <desc id={descriptionId}>{description}</desc>}
         <defs>
           <radialGradient id={carbon} cx="33%" cy="24%" r="79%">
             <stop stopColor="#527286" /><stop offset=".54" stopColor="#263f54" /><stop offset="1" stopColor="#102638" />
