@@ -1,0 +1,34 @@
+.reaction-task h2 { font-size: 15px; font-weight: 730; }
+.reaction-task-close { margin-inline-start: auto; }
+.reaction-task-body { display: grid; align-content: start; gap: 11px; }
+.reaction-task-body > h3 { font-size: 20px; font-weight: 720; line-height: 1.35; }
+.reaction-task-context { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.reaction-task-body label { display: grid; gap: 4px; min-width: 0; color: var(--accent-dark); font-size: 13px; font-weight: 650; }
+.reaction-task-body label > span { color: var(--text); font-weight: 500; }
+.reaction-task-body :is(select, textarea, input:not([type="radio"])) {
+  width: 100%; min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--white); color: var(--text); font: inherit; font-weight: 500;
+}
+.reaction-task-body textarea { min-height: 59px; resize: vertical; }
+.reaction-task-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.reaction-task-targets fieldset { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 7px; border: 1px solid var(--line); border-radius: 8px; }
+.reaction-task-body legend { padding-inline: 4px; color: var(--accent-dark); font-size: 13px; font-weight: 720; }
+.reaction-task-targets fieldset:last-child { background: #eef8f5; border-color: #cbe8e1; }
+.reaction-task-scenes { display: flex; flex-wrap: wrap; gap: 6px; }
+.reaction-task-body button[aria-pressed="true"] { background: var(--accent-soft); border-color: #b8ccf0; color: var(--accent-dark); }
+.reaction-task-answer { display: flex; gap: 14px; padding: 4px 0; }
+.reaction-task-answer label { align-items: center; display: flex; gap: 6px; }
+.reaction-task-answer input { accent-color: var(--accent); }
+.reaction-task-primary { background: var(--accent); color: var(--white); border-color: var(--accent); }
+.reaction-task-primary:hover:not(:disabled) { background: var(--accent-dark); color: var(--white); }
+.reaction-task-feedback, .reaction-task-invalid { padding: 8px; border-radius: 7px; background: var(--gold-soft); color: var(--gold-dark); font-size: 13px; }
+.reaction-task-feedback[data-correct="true"] { background: #e7f6f1; color: #225e51; }
+.reaction-task-feedback p { margin-top: 3px; }
+.reaction-task-transfer { display: grid; gap: 6px; font-size: 13px; }
+.reaction-task-transfer > summary { color: var(--accent-dark); }
+.reaction-task-transfer > label { margin-top: 4px; }
+
+@media (pointer: coarse) {
+  .reaction-task-body :is(select, textarea, input:not([type="radio"])), .reaction-task-body button,
+  .reaction-task-answer label { min-height: 44px; }
+}

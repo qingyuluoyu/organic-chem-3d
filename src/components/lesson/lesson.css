@@ -136,7 +136,21 @@
 .lesson-image { display: grid; gap: 6px; padding: 7px; border: 1px solid #d8e4f8; border-radius: 8px; background: #fff; }
 .lesson-image-action { justify-self: start; min-height: 33px; }
 .lesson-image-preview { display: block; width: 100%; max-height: 165px; object-fit: contain; background: white; border: 1px solid #d8e4f8; border-radius: 8px; }
-.lesson-image-message { color: #37517a; margin-block: 3px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.lesson-status {
+  padding: 5px 7px;
+  border-left: 3px solid #9aafd3;
+  border-radius: 4px;
+  background: #e9f1ff;
+  color: #344b6c;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.lesson-status:empty { position: absolute; padding: 0; border: 0; }
+.lesson-status[data-tone="success"] { border-color: #448772; background: #e9f5f0; color: #245b4b; }
+.lesson-status[data-tone="mismatch"] { border-color: #bb7451; background: #fff1e8; color: #813f21; }
+.lesson-status[data-tone="review"] { border-color: #a17e39; background: #fff6e4; color: #6c501a; }
+.lesson-brief .lesson-status { margin-top: 7px; }
 .lesson-result-title { scroll-margin-top: 52px; }
 .lesson-generated-equation { max-width: 100%; overflow-x: auto; margin-top: 5px; }
 .lesson-generated-steps { display: grid; gap: 7px; margin-top: 5px; }
@@ -154,4 +168,5 @@
   .lesson-tabs { margin-bottom: 6px; }
   .lesson-tabs button { min-height: 30px; }
   .lesson-dialogue { max-height: 26dvh; }
+  .lesson-image-action, .lesson-image .lesson-text-button { min-height: 44px; }
 }

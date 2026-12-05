@@ -8,13 +8,15 @@ interface BottomControlsProps {
   progress: number;
   steps: TeachingStep[];
   stepIndex: number;
+  currentLabel?: string;
   onTogglePlay: () => void;
   onChangeSpeed: (speed: 0.5 | 1 | 2) => void;
   onSeek: (t: number) => void;
 }
 
-export function BottomControls({ isPlaying, speed, progress, steps, stepIndex, onTogglePlay, onChangeSpeed, onSeek }: BottomControlsProps) {
+export function BottomControls({ isPlaying, speed, progress, steps, stepIndex, currentLabel, onTogglePlay, onChangeSpeed, onSeek }: BottomControlsProps) {
   const step = steps[stepIndex];
+  const title = currentLabel ?? step?.title;
   const positionLabel = '第 ' + (stepIndex + 1) + '/' + steps.length + ' 步';
   const previous = steps[stepIndex - 1];
   const next = steps[stepIndex + 1];
@@ -42,7 +44,7 @@ export function BottomControls({ isPlaying, speed, progress, steps, stepIndex, o
         </div>
         <div className="transport-status">
           <div className="transport-label">
-            <strong title={step?.title}>{step?.title}</strong><span>{step ? positionLabel : ''}</span>
+            <strong title={title}>{title}</strong><span>{step ? positionLabel : ''}</span>
           </div>
           <input
             type="range"
@@ -53,7 +55,7 @@ export function BottomControls({ isPlaying, speed, progress, steps, stepIndex, o
             value={progress}
             style={{ backgroundSize: (progress * 100) + '% 5px, 100% 5px' }}
             aria-label="反应进度"
-            aria-valuetext={step ? positionLabel + '，' + step.title + '，' + Math.round(progress * 100) + '%' : undefined}
+            aria-valuetext={step ? positionLabel + '，' + title + '，' + Math.round(progress * 100) + '%' : undefined}
             onChange={event => onSeek(Number(event.target.value))}
           />
         </div>

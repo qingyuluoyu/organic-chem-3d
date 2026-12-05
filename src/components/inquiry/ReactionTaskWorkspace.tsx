@@ -1,0 +1,146 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, Crosshair, X } from 'lucide-react';
+import type { ReactionData } from '../../types/reaction';
+import { getTaskPaths, resolveReactionTask, type ReactionTaskDraft, type TaskChoice, type TaskEvidence, type TaskKind } from '../../utils/reactionTask';
+import './reaction-task.css';
+
+const CHOICES = ['A', 'B'] as const;
+
+export default function ReactionTaskWorkspace({ reaction, currentPath, currentFrame, onEvidence, onClose }: {
+  reaction: ReactionData;
+  currentPath: string;
+  currentFrame: number;
+  onEvidence: (evidence: TaskEvidence) => void;
+  onClose: () => void;
+}) {
+  const paths = useMemo(() => getTaskPaths(reaction).filter(path => path.steps.length > 0), [reaction]);
+  const base = paths.find(path => path.id === currentPath && path.steps.length > 1) ?? paths.find(path => path.steps.length > 1) ?? paths[0];
+  const [draft, setDraft] = useState<ReactionTaskDraft>(() => {
+    const first = base.steps.find(step => step.frameIndex === currentFrame) ?? base.steps[0];
+    const alternate = base.steps.find(step => step.frameIndex !== first.frameIndex) ?? first;
+    return {
+      kind: 'observation', question: '', correct: 'A',
+      a: { pathId: base.id, frameIndex: first.frameIndex }, b: { pathId: base.id, frameIndex: alternate.frameIndex },
+      transferQuestion: '', transferAnswer: '',
+    };
+  });
+  const [student, setStudent] = useState(false);
+  const [answer, setAnswer] = useState<TaskChoice | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [explanation, setExplanation] = useState('');
+  const [showReference, setShowReference] = useState(false);
+  const [active, setActive] = useState<TaskChoice | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const task = resolveReactionTask(reaction, draft);
+  const complete = checked && answer === task?.correct;
+
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [student]);
+
+  function changeKind(kind: TaskKind) {
+    if (kind === draft.kind) return;
+    const other = kind === 'comparison' ? paths.find(path => path.id !== base.id) ?? base : base;
+    setDraft(previous => ({ ...previous, kind, correct: 'A',
+      a: { pathId: base.id, frameIndex: (kind === 'comparison' ? base.steps[base.steps.length - 1] : base.steps[0]).frameIndex },
+      b: { pathId: other.id, frameIndex: (kind === 'comparison' ? other.steps[other.steps.length - 1] : base.steps[1]).frameIndex },
+    }));
+    setActive(null);
+  }
+
+  function showEvidence(choice: TaskChoice, evidence: TaskEvidence) {
+    onEvidence(evidence);
+    setActive(choice);
+  }
+
+  function startPreview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!task) return;
+    setStudent(true);
+    setAnswer(null);
+    setChecked(false);
+    setExplanation('');
+    setShowReference(false);
+    showEvidence('A', task.choices.A);
+  }
+
+  return (
+    <aside className="lab-inspector reaction-task" data-open="true" aria-label={student ? '学生任务预览' : '当前反应出题'}>
+      <div className="inspector-heading">
+        <span className="inspector-icon"><Crosshair size={18} aria-hidden="true" /></span>
+        <h2 ref={heading} tabIndex={-1}>{student ? '学生任务预览' : '用当前反应出题'}</h2>
+        <button className="workspace-button reaction-task-close" type="button" aria-label="退出出题" onClick={onClose}><X size={16} aria-hidden="true" /></button>
+      </div>
+      {student && task ? <div className="inspector-scroll reaction-task-body">
+        <p className="reaction-task-context">{reaction.title}</p>
+        <h3>{task.question}</h3>
+        <div className="reaction-task-scenes" aria-label="观察画面">
+          {CHOICES.map(choice => <button className="workspace-button" type="button" key={choice} aria-pressed={active === choice}
+            onClick={() => showEvidence(choice, task.choices[choice])}>查看 {choice} 画面</button>)}
+        </div>
+        <fieldset className="reaction-task-answer">
+          <legend>哪个画面支持你的判断？</legend>
+          {CHOICES.map(choice => <label key={choice}><input type="radio" name="reaction-task-answer" checked={answer === choice} disabled={complete} onChange={() => {
+            setAnswer(choice);
+            setChecked(false);
+            showEvidence(choice, task.choices[choice]);
+          }} />{choice} 画面</label>)}
+        </fieldset>
+        {!complete && <button className="workspace-button reaction-task-primary" type="button" disabled={!answer} onClick={() => {
+          if (!answer) return;
+          showEvidence(answer, task.choices[answer]);
+          setChecked(true);
+        }}>核对证据</button>}
+        {checked && <div className="reaction-task-feedback" data-correct={complete} role="status">
+          {complete ? <><strong>{task.correct} · {task.choices[task.correct].title}</strong>
+            {task.kind === 'comparison' && <p>{task.choices[task.correct].condition}</p>}
+            <p>{task.choices[task.correct].cue}</p>
+          </> : '再对照两个画面，找出能支持题目判断的那一幅。'}
+        </div>}
+        {complete && task.transfer && <div className="reaction-task-transfer">
+          <label>换题验证<span>{task.transfer.question}</span><textarea value={explanation} onChange={event => setExplanation(event.target.value)} maxLength={480} /></label>
+          <button type="button" className="workspace-button" disabled={!explanation.trim()} onClick={() => setShowReference(value => !value)}>{showReference ? '收起参考答案' : '查看参考答案'}</button>
+          {showReference && <p className="reaction-task-feedback" role="status">{task.transfer.answer}</p>}
+        </div>}
+        <button className="workspace-button" type="button" onClick={() => setStudent(false)}>继续编辑</button>
+      </div> : <form className="inspector-scroll reaction-task-body" onSubmit={startPreview}>
+        <p className="reaction-task-context">{reaction.title}</p>
+        <label>题型<select value={draft.kind} onChange={event => changeKind(event.target.value as TaskKind)}>
+          <option value="observation">逐步观察</option>
+          {paths.length > 1 && <option value="comparison">条件对比</option>}
+        </select></label>
+        <label>题目<textarea value={draft.question} maxLength={160} required placeholder="写下希望学生通过画面回答的问题" onChange={event => setDraft({ ...draft, question: event.target.value })} /></label>
+        <div className="reaction-task-targets">
+          {CHOICES.map(choice => {
+            const key = choice === 'A' ? 'a' : 'b';
+            const target = draft[key];
+            const path = paths.find(item => item.id === target.pathId) ?? base;
+            const step = path.steps.find(item => item.frameIndex === target.frameIndex);
+            return <fieldset key={choice}>
+              <legend>{choice} 画面</legend>
+              {draft.kind === 'comparison' && <label>{choice} 条件<select value={path.id} onChange={event => {
+                const next = paths.find(item => item.id === event.target.value);
+                if (!next) return;
+                setDraft({ ...draft, [key]: { pathId: next.id, frameIndex: next.steps[next.steps.length - 1].frameIndex } });
+                setActive(null);
+              }}>{paths.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+              <label>{choice} 步骤<select value={target.frameIndex} onChange={event => {
+                setDraft({ ...draft, [key]: { ...target, frameIndex: Number(event.target.value) } });
+                setActive(null);
+              }}>{path.steps.map(item => <option key={item.frameIndex} value={item.frameIndex}>{item.title}</option>)}</select></label>
+              {step && <button type="button" className="workspace-button" aria-pressed={active === choice} onClick={() => showEvidence(choice, { pathId: path.id, t: step.frame.t, title: step.title, cue: step.cue })}>定位 {choice} 画面</button>}
+            </fieldset>;
+          })}
+        </div>
+        <label>参考画面<select value={draft.correct} onChange={event => setDraft({ ...draft, correct: event.target.value as TaskChoice })}>
+          <option value="A">A 画面</option><option value="B">B 画面</option>
+        </select></label>
+        <details className="reaction-task-transfer">
+          <summary>添加复测题</summary>
+          <label>复测问题<input maxLength={160} value={draft.transferQuestion} onChange={event => setDraft({ ...draft, transferQuestion: event.target.value })} /></label>
+          <label>参考答案<textarea maxLength={320} value={draft.transferAnswer} onChange={event => setDraft({ ...draft, transferAnswer: event.target.value })} /></label>
+        </details>
+        {draft.question.trim() && !task && <p className="reaction-task-invalid" role="status">请选择两个不同画面。填写复测时，请同时提供问题和参考答案。</p>}
+        <button type="submit" className="workspace-button reaction-task-primary" disabled={!task}>预览学生任务<ArrowRight size={14} aria-hidden="true" /></button>
+      </form>}
+    </aside>
+  );
+}

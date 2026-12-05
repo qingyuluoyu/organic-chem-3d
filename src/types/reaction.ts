@@ -46,12 +46,20 @@ export interface TeachingNote {
 
 export type MeasurementType = 'distance' | 'angle' | 'dihedral';
 
+export interface KeyframeRotation {
+  axisAtomIds: [string, string]; // 旋转轴由本段内位置固定的两个原子定义
+  atomIds: string[]; // 一起绕轴移动的原子
+  angleRadians: number; // 以第一个原子指向第二个原子为正轴，按右手定则旋转
+  teaching?: TeachingNote; // 仅在起点和终点之间显示的观察说明
+}
+
 export interface Keyframe {
   t: number; // 0 到 1 之间的归一化时间点
   stageName: string; // 如 "反应物靠近" | "五配位过渡态 (TS)" | "产物（构型翻转）"
   description: string;
   energy: number; // 对应势能面高度 (0~100)
   teaching?: TeachingNote;
+  rotationToNext?: KeyframeRotation;
   positions: Record<string, [number, number, number]>; // 每个原子 id 的 3D 坐标
   bonds: Array<{
     from: string;

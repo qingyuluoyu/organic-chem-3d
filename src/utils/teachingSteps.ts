@@ -34,7 +34,11 @@ export function getTeachingSteps(keyframes: Keyframe[]): TeachingStep[] {
   });
 }
 
-export function getCurrentStepIndex(steps: TeachingStep[], progress: number): number {
+export function getCurrentStepIndex(steps: TeachingStep[], progress: number, activeFrameIndex?: number): number {
+  if (activeFrameIndex !== undefined) {
+    const activeStepIndex = steps.findIndex(step => step.frameIndex === activeFrameIndex);
+    if (activeStepIndex !== -1) return activeStepIndex;
+  }
   return steps.reduce((closest, step, index) =>
     Math.abs(step.frame.t - progress) < Math.abs(steps[closest].frame.t - progress) ? index : closest, 0);
 }

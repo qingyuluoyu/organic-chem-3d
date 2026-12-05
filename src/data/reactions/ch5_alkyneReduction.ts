@@ -185,7 +185,7 @@ export const ch5AlkyneReduction: ReactionData = {
           teaching: { title: '顺式烯烃', cue: '从双键侧面看两个甲基，确认它们在双键的同一侧。' },
           stageName: '顺式加成产物：顺-2-丁烯 (Z-2-Butene)',
           description:
-            '立体专一性地生成顺-2-丁烯！C2 与 C3 由 sp 直线型（180°）重杂化为 sp² 平面三角形（键角 120.0°），两个新加成的氢原子同在上方（+Y），两个甲基同在下方（-Y）。',
+            'Lindlar 催化加氢主要生成顺-2-丁烯。C2 与 C3 由 sp 直线型（180°）重杂化为 sp² 平面三角形（键角约 120°），两个新加成的氢原子位于双键同一侧，两个甲基也位于双键同一侧。',
           energy: 14,
           positions: {
             C2: [-0.67, 0, 0],
@@ -424,7 +424,7 @@ export const ch5AlkyneReduction: ReactionData = {
           teaching: { title: '反式烯烃', cue: '比较两个甲基相对双键的位置，再切换到 Lindlar 路径对照。' },
           stageName: '反式加成产物：反-2-丁烯 (E-2-Butene)',
           description:
-            'C3 从第二分子液氨夺取质子，100% 立体专一性地得到热力学更稳定的反-2-丁烯！两个甲基分居 C=C 双键平面异侧（一左下一右上），与 Lindlar 顺式催化氢化形成完美的立体互补。',
+            'C3 从第二分子液氨获得质子，主要生成反-2-丁烯。两个甲基位于 C=C 双键的两侧，构成 E 构型。',
           energy: 14,
           positions: {
             C2: [-0.67, 0, 0],

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRightLeft, Atom, BookOpenCheck, Check, ChevronDown, Crosshair, Focus, ImageDown,
+  ArrowRightLeft, Atom, BookOpenCheck, Check, ChevronDown, ChevronRight, Crosshair, FileQuestion, Focus, ImageDown,
   Layers3, Maximize2, Minimize2, PanelRightOpen, Presentation, RotateCcw,
 } from 'lucide-react';
 import { BottomControls } from './components/layout/BottomControls';
@@ -20,6 +20,7 @@ import type { GeneratedLesson, LessonScene } from './utils/lessonGeneration';
 import moleculeMark from './assets/molecule-mark.svg';
 import { getReactionChallenge, type ChallengeEvidence, type ChallengeId } from './data/reactionChallenges';
 import type { InquiryId } from './data/reactionInquiries';
+import type { TaskEvidence } from './utils/reactionTask';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -31,6 +32,7 @@ const ReactionPlayer = lazy(() =>
   import('./components/viewer/ReactionPlayer').then(module => ({ default: module.ReactionPlayer }))
 );
 const InquiryWorkspace = lazy(() => import('./components/inquiry/InquiryWorkspace'));
+const ReactionTaskWorkspace = lazy(() => import('./components/inquiry/ReactionTaskWorkspace'));
 
 function readInquiry(): InquiryId | null {
   const id = new URLSearchParams(window.location.search).get('inquiry');
@@ -67,6 +69,8 @@ export const App = () => {
   const [challengeEvidence, setChallengeEvidence] = useState<ChallengeEvidence | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(challenge));
   const [showLesson, setShowLesson] = useState(false);
+  const [lessonPreviewOpen, setLessonPreviewOpen] = useState(false);
+  const [taskSession, setTaskSession] = useState<{ path: string; frame: number; progress: number } | null>(null);
   const [lessonApi, setLessonApi] = useState<LessonApiConfig | null>(null);
   const [generatedLesson, setGeneratedLesson] = useState<GeneratedLesson | null>(null);
   const [presenting, setPresenting] = useState(false);
@@ -74,7 +78,6 @@ export const App = () => {
   const [toast, setToast] = useState('');
   const player = useRef<ReactionPlayerHandle>(null);
   const drawerTrigger = useRef<HTMLButtonElement>(null);
-  const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const lessonTrigger = useRef<HTMLButtonElement>(null);
   const challengeTrigger = useRef<HTMLButtonElement>(null);
   const inquiryTrigger = useRef<HTMLButtonElement>(null);
@@ -109,11 +112,13 @@ export const App = () => {
     ? { ...snapshot, measurements: snapshot.measurements.filter(measurement => measurement.type === 'dihedral') }
     : snapshot;
   const steps = useMemo(() => getTeachingSteps(frames), [frames]);
-  const stepIndex = getCurrentStepIndex(steps, progress);
+  const stepIndex = getCurrentStepIndex(steps, progress, snapshot.motionTeaching ? snapshot.activeKeyframeIndex : undefined);
   const step = steps[stepIndex];
+  const observation = step && snapshot.motionTeaching ? { ...step, ...snapshot.motionTeaching } : step;
+  const nextStep = steps[stepIndex + 1];
   const presentationScene = presentationLesson?.scene;
   const presentationWaiting = presenting && Boolean(reactionRequest || (presentationScene && reaction.id !== presentationScene.reactionId));
-  const recordingNotes = presenting && !presentationWaiting ? getRecordingNotes(reaction, variant, step, presentationLesson) : undefined;
+  const recordingNotes = presenting && !presentationWaiting ? getRecordingNotes(reaction, variant, observation, presentationLesson) : undefined;
   const presentElements = [...new Set(atoms.filter(atom => snapshot.positions[atom.id]).map(atom => atom.element))];
   const isotope = atoms.find(atom => atom.isotopeTag && snapshot.positions[atom.id])?.isotopeTag;
 
@@ -145,6 +150,7 @@ export const App = () => {
   }, [reaction.id, seek]);
 
   function openLessonScene(scene: LessonScene, t = 0) {
+    setLessonPreviewOpen(true);
     if (!scene.reaction) {
       void selectReaction(scene.reactionId, scene.variantId, t);
       return;
@@ -169,12 +175,17 @@ export const App = () => {
     function syncRoute() {
       const id = readInquiry();
       const recording = readInquiryRecording();
+      const nextChallenge = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
+      if (taskSession && (id || nextChallenge?.id !== challenge?.id)) {
+        setVariantId(taskSession.path);
+        seek(taskSession.progress);
+        setTaskSession(null);
+      }
       if (id) setPlaying(false);
       setInquiry(id);
       setInquiryRecording(recording);
       if (inquiryRecording && !recording && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 
-      const nextChallenge = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
       if (nextChallenge?.id === challenge?.id) return;
       ++selectionVersion.current;
       setReactionRequest(null);
@@ -186,7 +197,7 @@ export const App = () => {
     }
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
-  }, [challenge?.id, inquiryRecording]);
+  }, [challenge?.id, inquiryRecording, seek, taskSession]);
 
   useEffect(() => {
     if (!inquiry && wasInInquiry.current) (inquiryTrigger.current ?? challengeTrigger.current)?.focus();
@@ -244,6 +255,7 @@ export const App = () => {
   }
 
   function changeReaction(id: string) {
+    setTaskSession(null);
     closeDirectory();
     clearChallenge();
     void selectReaction(id);
@@ -268,10 +280,31 @@ export const App = () => {
 
   function closeInspector() {
     if (challenge) challengeFocusPending.current = 'close';
-    else if (inspectorOpen) (showLesson ? lessonTrigger : inspectorTrigger).current?.focus();
+    else if (inspectorOpen) (showLesson ? lessonTrigger : classroomTrigger).current?.focus();
     clearChallenge();
     setShowLesson(false);
     setInspectorOpen(false);
+  }
+
+  function openTask() {
+    if (reactionRequest || !step || steps.length < 2) return;
+    clearChallenge();
+    closeDirectory();
+    setPlaying(false);
+    setTaskSession({ path: variant?.id ?? '', frame: step.frameIndex, progress });
+  }
+
+  function closeTask() {
+    if (!taskSession) return;
+    setVariantId(taskSession.path);
+    seek(taskSession.progress);
+    setTaskSession(null);
+    requestAnimationFrame(() => classroomTrigger.current?.focus({ preventScroll: true }));
+  }
+
+  function viewTaskEvidence(evidence: TaskEvidence) {
+    setVariantId(evidence.pathId);
+    seek(evidence.t);
   }
 
   function startChallenge(id: ChallengeId) {
@@ -383,9 +416,11 @@ export const App = () => {
       if (event.key === 'Escape') {
         if (presenting) {
           if (!(event.target instanceof HTMLSelectElement)) leavePresentation();
+        } else if (taskSession) {
+          if (!(event.target instanceof HTMLSelectElement)) closeTask();
         } else if (directoryOpen) closeDirectory();
         else if (inspectorOpen) closeInspector();
-      } else if (!hideScene && event.code === 'Space' && event.target === document.body) {
+      } else if (!hideScene && !taskSession && event.code === 'Space' && event.target === document.body) {
         event.preventDefault();
         togglePlay();
       }
@@ -423,6 +458,7 @@ export const App = () => {
 
   return (
     <div className="lab-shell" data-presentation={presenting} data-recording-notes={Boolean(recordingNotes)} data-inspector={inspectorOpen}
+      data-task={Boolean(taskSession)} data-lesson-editing={showLesson && inspectorOpen && !presenting && !taskSession} data-lesson-preview={lessonPreviewOpen}
       data-lesson={(showLesson || Boolean(challenge)) && !presenting} data-challenge-pending={hideScene}>
       {!presenting && (
         <Sidebar
@@ -439,7 +475,7 @@ export const App = () => {
       {directoryOpen && <div className="directory-shade" aria-hidden="true" onClick={closeDirectory} />}
 
       <header className="lab-header">
-        {!presenting && (
+        {!presenting && !taskSession && (
           <button
             ref={drawerTrigger}
             type="button"
@@ -448,7 +484,7 @@ export const App = () => {
             aria-expanded={directoryOpen}
             aria-controls="reaction-directory"
             onClick={() => setDirectoryOpen(true)}
-          ><img src={moleculeMark} alt="" width={24} height={24} /></button>
+          ><img src={moleculeMark} alt="" width={24} height={24} /><span className="mobile-top-label">目录</span></button>
         )}
         <div className="reaction-heading">
           <p>{presenting ? '分子反应课堂 · 录演' : <><span className="chapter-context">{challenge ? '分子反应课堂' : reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{challenge ? '反应预测' : reaction.mechanismType}</>}</p>
@@ -481,7 +517,7 @@ export const App = () => {
               <Minimize2 size={16} aria-hidden="true" /><span className="wide-label">退出录演</span>
             </button>
           </div>
-        ) : (
+        ) : !taskSession && (
           <div className="header-actions">
             {challenge ? <button ref={challengeTrigger} type="button" className="workspace-button challenge-launch"
               aria-label="反应预测挑战" aria-pressed={Boolean(challenge)} aria-controls="reaction-inspector"
@@ -502,6 +538,7 @@ export const App = () => {
                 if (showLesson) closeInspector();
                 else {
                   clearChallenge();
+                  setLessonPreviewOpen(false);
                   setShowLesson(true);
                   setInspectorOpen(true);
                 }
@@ -509,9 +546,22 @@ export const App = () => {
             ><BookOpenCheck size={17} /><span className="lesson-launch-label">教案</span></button>
             {!challenge && <details className="tool-menu classroom-menu">
               <summary className="workspace-button" ref={classroomTrigger} aria-label="课堂工具">
-                <Presentation size={16} /><span className="wide-label">课堂工具</span><ChevronDown size={13} className="wide-label" />
+                <Presentation size={16} /><span className="wide-label">课堂工具</span><span className="mobile-top-label">工具</span><ChevronDown size={13} className="wide-label" />
               </summary>
               <div className="tool-content">
+                <button className="tool-option" type="button" disabled={Boolean(reactionRequest) || steps.length < 2} onClick={openTask}>
+                  <FileQuestion size={17} aria-hidden="true" />用当前反应出题
+                </button>
+                <button className="tool-option mobile-entry" type="button" onClick={() => {
+                  const menu = classroomTrigger.current?.closest('details');
+                  if (menu) menu.open = false;
+                  classroomTrigger.current?.focus();
+                  if (inspectorOpen && !showLesson) closeInspector();
+                  else {
+                    setShowLesson(false);
+                    setInspectorOpen(true);
+                  }
+                }}><PanelRightOpen size={17} aria-hidden="true" />{inspectorOpen && !showLesson ? '关闭机理' : '查看机理'}</button>
                 <button className="tool-option" type="button" onClick={() => {
                   const menu = classroomTrigger.current?.closest('details');
                   if (menu) menu.open = false;
@@ -524,27 +574,11 @@ export const App = () => {
                 <button className="tool-option" type="button" onClick={exportPNG}><ImageDown size={17} />导出透明 PNG</button>
               </div>
             </details>}
-            <button
-              ref={inspectorTrigger}
-              type="button"
-              className="workspace-button mobile-entry"
-              aria-label="查看机理"
-              aria-expanded={inspectorOpen && !showLesson && !challenge}
-              aria-controls="reaction-inspector"
-              onClick={() => {
-                if (inspectorOpen && !showLesson && !challenge) closeInspector();
-                else {
-                  clearChallenge();
-                  setShowLesson(false);
-                  setInspectorOpen(true);
-                }
-              }}
-            ><PanelRightOpen size={17} /></button>
           </div>
         )}
       </header>
 
-      <main className="lab-stage" aria-label="三维分子模型">
+      <main className="lab-stage" id="reaction-stage" aria-label="三维分子模型">
         {presentationWaiting ? <div className="scene-load-state" role="status">
           {reactionRequest?.status === 'error' ? '剧本载入失败，可在标题处重试。' : '正在载入教案场景…'}
         </div> : hideScene ? <div className="challenge-stage-prompt">
@@ -585,7 +619,7 @@ export const App = () => {
             </details>
           </div>
         </div>
-        {!challenge && reaction.variants && (
+        {!challenge && !taskSession && reaction.variants && (
           <label className="variant-select">
             <Crosshair size={14} />
             <select aria-label="反应条件" value={variant?.id ?? ''} onChange={event => {
@@ -624,13 +658,26 @@ export const App = () => {
             <span key={type} className={type === 'fishhook' ? 'legend-isotope' : 'legend-plus'}>{type === 'fishhook' ? '鱼钩 1e⁻' : '弯箭头 2e⁻'}</span>
           ))}
         </div>
-        {!presenting && step && <p className="stage-cue"><Crosshair size={15} />{step.cue}</p>}
-        <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>
+        {!presenting && !challenge && !taskSession && observation && <div className="stage-guide">
+          {nextStep && <button type="button" className="workspace-button stage-next-step" onClick={() => seek(nextStep.frame.t)}>
+            下一步 · {nextStep.title}<ChevronRight size={15} aria-hidden="true" />
+          </button>}
+          <p className="stage-cue"><Crosshair size={15} aria-hidden="true" />{observation.cue}</p>
+        </div>}
+        {(!nextStep || presenting || taskSession || challenge) && <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>}
         </>}
       </main>
 
-      {recordingNotes && <RecordingNotes notes={recordingNotes} step={step} stepIndex={stepIndex}
+      {recordingNotes && <RecordingNotes notes={recordingNotes} step={observation} stepIndex={stepIndex}
         totalSteps={steps.length} isPlaying={playing} schematic={reaction.schematic} measurements={snapshot.measurements} />}
+
+      {taskSession && <SceneLoadBoundary fallback={<aside className="lab-inspector reaction-task" data-open="true" aria-label="当前反应出题">
+        <p role="alert">出题界面载入失败。</p><button className="workspace-button" type="button" onClick={closeTask}>返回反应</button>
+      </aside>}>
+        <Suspense fallback={<aside className="lab-inspector reaction-task" data-open="true" role="status">正在打开出题界面…</aside>}>
+          <ReactionTaskWorkspace reaction={reaction} currentPath={taskSession.path} currentFrame={taskSession.frame} onEvidence={viewTaskEvidence} onClose={closeTask} />
+        </Suspense>
+      </SceneLoadBoundary>}
 
       <RightPanel
           reaction={reaction}
@@ -638,11 +685,18 @@ export const App = () => {
           snapshot={snapshot}
           steps={steps}
           stepIndex={stepIndex}
+          observation={observation}
           variant={variant}
-          onSeek={seek}
+          onSeek={t => {
+            if (showLesson) setLessonPreviewOpen(true);
+            seek(t);
+          }}
           isOpen={inspectorOpen}
-          hidden={presenting}
+          hidden={presenting || Boolean(taskSession)}
           onClose={closeInspector}
+          onToggleLessonPreview={() => setLessonPreviewOpen(value => !value)}
+          lessonPreviewOpen={lessonPreviewOpen}
+          onCreateTask={!reactionRequest && steps.length > 1 ? openTask : undefined}
           isBasicMode={sidebarMode === 'basic'}
           showLesson={showLesson}
           challenge={challenge ? {
@@ -663,12 +717,13 @@ export const App = () => {
           }}
       />
 
-      {!hideScene && !presentationWaiting && <BottomControls
+      {!hideScene && !presentationWaiting && !taskSession && <BottomControls
         isPlaying={playing}
         speed={speed}
         progress={progress}
         steps={steps}
         stepIndex={stepIndex}
+        currentLabel={observation?.title}
         onTogglePlay={togglePlay}
         onChangeSpeed={setSpeed}
         onSeek={seek}

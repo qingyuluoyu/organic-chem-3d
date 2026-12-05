@@ -5,7 +5,7 @@ import type { ReactionData, ReactionVariant } from '../types/reaction';
 import { createLessonPlan } from './lessonPlan';
 import { completeLessonModel, type LessonApiConfig } from './lessonModel';
 import { buildReactionSketch, findSketchTopic, type SketchFailure } from './reactionSketch';
-import { normalizeEquationNotation, REACTION_ARROW } from './reactionStructure';
+import { compareEquationConservation, normalizeEquationNotation, parseEquationSides, REACTION_ARROW } from './reactionStructure';
 import { getTeachingSteps } from './teachingSteps';
 
 export interface LessonInput {
@@ -46,8 +46,24 @@ const catalog = TEXTBOOK_CHAPTERS.flatMap(chapter => chapter.items.filter(item =
 
 export const LESSON_EXAMPLE = 'CH₃CH₂Br + OH⁻ → CH₂=CH₂ + H₂O + Br⁻';
 
+type LessonInputCheck =
+  | { status: 'empty' | 'balanced' }
+  | { status: 'mismatch'; atoms: boolean; charge: boolean }
+  | { status: 'review'; reason: 'no-equation' | 'multiple' | 'syntax' };
+
+export function inspectLessonInput(topic: string): LessonInputCheck {
+  if (!topic.trim()) return { status: 'empty' };
+  const lines = normalizeEquationNotation(topic).split('\n').filter(line => REACTION_ARROW.test(line));
+  if (!lines.length) return { status: 'review', reason: 'no-equation' };
+  if (lines.length > 1) return { status: 'review', reason: 'multiple' };
+  const sides = parseEquationSides(lines[0]);
+  if (!sides) return { status: 'review', reason: 'syntax' };
+  const conservation = compareEquationConservation(sides);
+  return conservation.atoms && conservation.charge ? { status: 'balanced' } : { status: 'mismatch', ...conservation };
+}
+
 function equationIn(topic: string) {
-  for (const line of topic.split('\n')) {
+  for (const line of normalizeEquationNotation(topic).split('\n')) {
     const text = line.trim();
     const arrow = text.match(REACTION_ARROW);
     if (arrow?.index === undefined) continue;
@@ -109,7 +125,7 @@ const SKETCH_GUIDANCE: Record<SketchFailure, string> = {
   balance: '反应式两边的原子数或净电荷不守恒。请核对系数和电荷后重新生成。',
   size: '当前 3D 示意支持每侧最多 36 个原子、10 个分子或离子。可选择一个较小的反应片段。',
   structure: '这条反应还需要具体的分子结构。可补充物质名称或结构简式，再用模型生成。',
-  same: '当前结构中没有可展示的键连变化。',
+  same: '当前结构中没有可展示的键连变化。可更换反应式，或继续使用文字教案。',
 };
 
 function addSketch(lesson: GeneratedLesson, structures?: unknown): GeneratedLesson {

@@ -8,6 +8,7 @@ type Order = 1 | 2 | 3;
 export type Edge = [number, number, Order];
 export type Molecule = { atoms: Element[]; bonds: Edge[]; charge: number };
 export type Species = { formula: string; atoms: Element[]; charge: number; count: number };
+type EquationSides = { reactants: Species[]; products: Species[] };
 
 const templates: Record<string, string> = {
   H2: 'HH', O2: 'O=O', N2: 'N#N', F2: 'FF', Cl2: 'ClCl', Br2: 'BrBr', I2: 'II',
@@ -49,12 +50,16 @@ export function atomComposition(atoms: Element[]) {
 }
 
 function parseSpecies(value: string): Species | undefined {
-  const token = value.replace(/\s+/g, '').replace(/[↑↓]$/, '').replace(/\((aq|s|l|g)\)$/i, '').replace(/−/g, '-')
-    .replace(/[₀-₉]/g, digit => String(digits.indexOf(digit)));
+  const notation = value.trim().replace(/[↑↓]$/, '').trimEnd().replace(/\((aq|s|l|g)\)$/i, '').trimEnd();
+  if (/\s[+\-−]$/.test(notation)) return;
+  const token = notation.replace(/\s+/g, '').replace(/−/g, '-');
   const coefficient = token.match(/^\d+/)?.[0] ?? '';
   const count = coefficient ? Number(coefficient) : 1;
   if (!Number.isSafeInteger(count) || count < 1) return;
   let formula = token.slice(coefficient.length);
+  // A plain digit before the sign in Fe3+ or [Fe(CN)6]3- may be charge or atom count.
+  if (/^(?:[A-Z][a-z]?|\[.+\])\d+[+-]$/.test(formula)) return;
+  formula = formula.replace(/[₀-₉]/g, digit => String(digits.indexOf(digit)));
   const marker = /(?:\^(?:[1-9]\d?)?[+-]|[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]|[+-])$/.exec(formula)?.[0];
   const charge = marker ? (/[-⁻]/.test(marker) ? -1 : 1) * (
     Number(marker.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, digit => String(superscriptDigits.indexOf(digit))).replace(/\D/g, '')) || 1
@@ -86,12 +91,27 @@ function parseSpecies(value: string): Species | undefined {
   return { formula, count, charge, atoms: groups[0].atoms };
 }
 
-export function parseEquationSides(equation: string) {
-  const sides = equation.trim().split(REACTION_ARROW);
+export function parseEquationSides(equation: string): EquationSides | undefined {
+  const sides = normalizeEquationNotation(equation).replace(/≡/g, '#').split(REACTION_ARROW);
   if (sides.length !== 2) return;
   const parsed = sides.map(side => side.replace(/＋/g, '+').split(/\s*\+\s*(?=(?:\d+\s*)?[A-Z(\[])/).map(parseSpecies));
   if (parsed.some(side => side.some(species => !species))) return;
   return { reactants: parsed[0] as Species[], products: parsed[1] as Species[] };
+}
+
+export function compareEquationConservation({ reactants, products }: EquationSides) {
+  const totals = new Map<Element, bigint>();
+  let charge = 0n;
+  for (const [species, sign] of [[reactants, 1n], [products, -1n]] as const) {
+    for (const entry of species) {
+      const coefficient = BigInt(entry.count) * sign;
+      charge += BigInt(entry.charge) * coefficient;
+      for (const atom of entry.atoms) {
+        totals.set(atom, (totals.get(atom) ?? 0n) + coefficient);
+      }
+    }
+  }
+  return { atoms: [...totals.values()].every(total => total === 0n), charge: charge === 0n };
 }
 
 function parseAtom(token: string) {

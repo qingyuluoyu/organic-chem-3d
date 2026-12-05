@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { BookOpenCheck, ChartNoAxesCombined, ChevronsUpDown, Crosshair, FlaskConical, Lightbulb, Ruler, X } from 'lucide-react';
+import { BookOpenCheck, Box, ChartNoAxesCombined, ChevronsUpDown, Crosshair, FileQuestion, FlaskConical, Lightbulb, Ruler, X } from 'lucide-react';
 import { Keyframe, ReactionData, ReactionVariant } from '../../types/reaction';
 import { FrameSnapshot } from '../../utils/interpolation';
 import { TeachingStep } from '../../utils/teachingSteps';
@@ -24,11 +24,15 @@ interface RightPanelProps {
   snapshot: FrameSnapshot;
   steps: TeachingStep[];
   stepIndex: number;
+  observation?: TeachingStep;
   variant?: ReactionVariant;
   onSeek: (t: number) => void;
   isOpen: boolean;
   hidden?: boolean;
   onClose: () => void;
+  lessonPreviewOpen: boolean;
+  onToggleLessonPreview: () => void;
+  onCreateTask?: () => void;
   isBasicMode: boolean;
   showLesson: boolean;
   challenge?: ChallengeWorkspaceProps;
@@ -37,14 +41,16 @@ interface RightPanelProps {
   generator: LessonGenerationState;
 }
 
-export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, variant, onSeek, isOpen, hidden, onClose, isBasicMode, showLesson, challenge, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
+export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, observation, variant, onSeek, isOpen, hidden, onClose,
+  lessonPreviewOpen, onToggleLessonPreview, onCreateTask, isBasicMode, showLesson, challenge, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
   const [view, setView] = useState<'mechanism' | 'energy'>('mechanism');
   const [expanded, setExpanded] = useState(false);
   const [visitedLesson, setVisitedLesson] = useState(showLesson);
   const contentRef = useRef<HTMLDivElement>(null);
   const basic = isBasicMode ? reaction.basicTeaching : undefined;
   const step = steps[stepIndex];
-  const description = step && (basic?.simplifiedSteps[Math.min(step.frameIndex, basic.simplifiedSteps.length - 1)] ?? step.frame.description);
+  const shownStep = observation ?? step;
+  const description = step && shownStep === step && (basic?.simplifiedSteps[Math.min(step.frameIndex, basic.simplifiedSteps.length - 1)] ?? step.frame.description);
   const challengeAttempt = challenge?.attempt;
   const panelTitle = challenge ? '反应预测挑战' : showLesson ? '课堂教案' : '反应解析';
   const panelLabel = challenge ? '挑战' : showLesson ? '教案' : '解析';
@@ -71,6 +77,9 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
         <span className="inspector-icon">{challenge ? <Crosshair size={18} /> : showLesson ? <BookOpenCheck size={18} /> : <FlaskConical size={18} />}</span>
         <strong>{panelTitle}</strong>
         <div className="inspector-actions mobile-entry">
+          {showLesson && <button className="workspace-button" type="button" aria-expanded={lessonPreviewOpen} aria-controls="reaction-stage" onClick={onToggleLessonPreview}>
+            <Box size={14} aria-hidden="true" />{lessonPreviewOpen ? '收起 3D' : '预览 3D'}
+          </button>}
           <button className="workspace-button inspector-resize" type="button" aria-label={(expanded ? '收起' : '展开') + panelLabel} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><ChevronsUpDown size={16} /></button>
           <button className="workspace-button" type="button" aria-label={'关闭' + (challenge || showLesson ? panelLabel : '机理')} onClick={() => {
             setExpanded(false);
@@ -113,14 +122,17 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
       )}
       {!hidden && !challenge && !showLesson && <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
         <div className="mechanism-content">
-          {step && (
-            <section className="observation-card" data-kind={step.kind}>
+          {shownStep && (
+            <section className="observation-card" data-kind={shownStep.kind}>
               <div className="section-label"><Crosshair size={15} /><span>当前一步</span><span className="observation-count">{String(stepIndex + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span></div>
-              <h2>{step.title}</h2>
-              <p>{step.cue}</p>
-              {description && description !== step.cue && (
+              <h2>{shownStep.title}</h2>
+              <p>{shownStep.cue}</p>
+              {description && description !== shownStep.cue && (
                 <details className="step-explanation"><summary>详细解读</summary><p>{description}</p></details>
               )}
+              {onCreateTask && <button className="workspace-button create-task-action" type="button" onClick={onCreateTask}>
+                <FileQuestion size={14} aria-hidden="true" />用当前反应出题
+              </button>}
             </section>
           )}
 

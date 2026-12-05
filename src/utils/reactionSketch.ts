@@ -1,5 +1,5 @@
 import type { Keyframe, ReactionData } from '../types/reaction';
-import { atomComposition, MAX_ATOMS, parseEquationSides, resolveStructure, type Edge, type Element, type Molecule, type Species } from './reactionStructure';
+import { compareEquationConservation, MAX_ATOMS, parseEquationSides, resolveStructure, type Edge, type Element, type Molecule, type Species } from './reactionStructure';
 
 type Point = [number, number, number];
 type Side = { atoms: Element[]; bonds: Edge[]; positions: Point[]; suggestions: string[] };
@@ -184,9 +184,8 @@ export function buildReactionSketch(equation: string, structures?: unknown): Ske
   const entries = [sides.reactants, sides.products];
   const atomCounts = entries.map(side => side.reduce((sum, { count, atoms }) => sum + count * atoms.length, 0));
   if (atomCounts.some(count => count > MAX_ATOMS) || entries.some(side => side.reduce((sum, entry) => sum + entry.count, 0) > 10)) return { reason: 'size' };
-  const charge = (side: Species[]) => side.reduce((sum, entry) => sum + entry.charge * entry.count, 0);
-  const composition = (side: Species[]) => atomComposition(side.flatMap(entry => Array.from({ length: entry.count }, () => entry.atoms).flat()));
-  if (composition(sides.reactants) !== composition(sides.products) || charge(sides.reactants) !== charge(sides.products)) return { reason: 'balance' };
+  const conservation = compareEquationConservation(sides);
+  if (!conservation.atoms || !conservation.charge) return { reason: 'balance' };
   const hints = structures && typeof structures === 'object' ? structures as Record<string, unknown> : {};
   const left = makeSide(sides.reactants, hints.reactants);
   const right = makeSide(sides.products, hints.products);

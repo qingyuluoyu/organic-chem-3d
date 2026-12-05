@@ -14,6 +14,8 @@ const retainedBonds = [
 ];
 const reactantBonds = [...retainedBonds, carbonSingle, single('Cb', 'Hb'), single('Ca', 'Br')];
 const productBonds = [...retainedBonds, carbonDouble, single('O', 'Hb')];
+const initialBetaAngle = Math.PI / 3;
+const antiBetaAngle = Math.PI;
 
 function betaHydrogens(angle: number): [Point, Point, Point] {
   const position = (offset: number): Point => [
@@ -83,7 +85,13 @@ export const e2Reaction: ReactionData = {
       teaching: { title: '识别 β-H', cue: '找出与 Br 相连的 Cα 和隔一个碳的高亮 β-H，查看两根键之间的二面角。' },
       description: '溴乙烷的 Cα–Cβ 单键可以旋转。模型先选一个与 C–Br 相差 60° 的 β-H。旋转时追踪同一颗氢，便于比较反式共平面的位置。',
       energy: 17,
-      positions: { ...substrate(Math.PI / 3), ...hydroxide([-2.72, -2.58, 0]) },
+      rotationToNext: {
+        axisAtomIds: ['Cb', 'Ca'],
+        atomIds: ['Hb', 'Hb2', 'Hb3'],
+        angleRadians: antiBetaAngle - initialBetaAngle,
+        teaching: { title: '绕 Cα–Cβ 单键旋转', cue: '追踪同一颗 β-H，观察它与 C–Br 之间的二面角如何从 60° 转向 180°。' },
+      },
+      positions: { ...substrate(initialBetaAngle), ...hydroxide([-2.72, -2.58, 0]) },
       bonds: reactantBonds,
       measurements: [antiperiplanar, ...bondLengths],
     },
@@ -93,7 +101,7 @@ export const e2Reaction: ReactionData = {
       teaching: { title: '对准 180°', cue: '确认读数为 180°，观察 β-H 与 Br 位于 Cβ–Cα 轴的两侧。' },
       description: 'Hβ、Cβ、Cα 和 Br 位于同一平面，Cβ–Hβ 与 Cα–Br 的二面角为 180°。碱的氧朝向 β-H，两根待断裂的键仍完整。这个视图展示反应物构象。',
       energy: 38,
-      positions: { ...substrate(Math.PI), ...hydroxide([-2.05, -2.58, 0]) },
+      positions: { ...substrate(antiBetaAngle), ...hydroxide([-2.05, -2.58, 0]) },
       bonds: reactantBonds,
       measurements: [antiperiplanar, ...bondLengths],
     },

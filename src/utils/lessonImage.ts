@@ -5,6 +5,22 @@ export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp';
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_DIMENSION = 2000;
 
+export type LessonImageWork = 'loading' | 'reading';
+
+export function getLessonImageStage({ work, hasImage, canRead, identified, failed }: {
+  work?: LessonImageWork;
+  hasImage: boolean;
+  canRead: boolean;
+  identified: boolean;
+  failed: boolean;
+}) {
+  if (work === 'loading') return 'opening';
+  if (!hasImage) return;
+  if (work === 'reading') return 'reading';
+  if (identified) return 'identified';
+  return canRead && !failed ? 'waiting' : 'manual';
+}
+
 export async function prepareLessonImage(file: File) {
   if (!file.size || file.size > MAX_BYTES) throw new Error('请选择 8 MB 以内的图片。');
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());

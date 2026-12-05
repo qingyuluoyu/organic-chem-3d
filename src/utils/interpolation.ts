@@ -1,4 +1,4 @@
-import { AnchorPoint, Keyframe, MeasurementType } from '../types/reaction';
+import { AnchorPoint, Keyframe, KeyframeRotation, MeasurementType, TeachingNote } from '../types/reaction';
 
 export interface InterpolatedBond {
   key: string;
@@ -47,6 +47,7 @@ export interface FrameSnapshot {
   activeKeyframeIndex: number;
   stageName: string;
   description: string;
+  motionTeaching?: TeachingNote;
   energy: number;
   positions: Record<string, [number, number, number]>;
   bonds: InterpolatedBond[];
@@ -86,6 +87,39 @@ function normalizeVec3(v: [number, number, number]): [number, number, number] {
 }
 
 type Point3 = [number, number, number];
+
+function applyAxisRotation(
+  positions: Keyframe['positions'],
+  startPositions: Keyframe['positions'],
+  rotation: KeyframeRotation,
+  progress: number,
+) {
+  const [originId, tipId] = rotation.axisAtomIds;
+  const origin = startPositions[originId];
+  const tip = startPositions[tipId];
+  if (!origin || !tip) return;
+
+  const axis: Point3 = [tip[0] - origin[0], tip[1] - origin[1], tip[2] - origin[2]];
+  const length = Math.hypot(...axis);
+  if (length < 1e-6) return;
+  const [x, y, z] = axis.map(component => component / length);
+  const angle = rotation.angleRadians * progress;
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+
+  for (const id of rotation.atomIds) {
+    const point = startPositions[id];
+    if (!point) continue;
+    const [dx, dy, dz] = point.map((coordinate, axisIndex) => coordinate - origin[axisIndex]);
+    // 罗德里格斯旋转公式保留键长和绕轴转动的一组原子之间的距离。
+    const axialWeight = (x * dx + y * dy + z * dz) * (1 - cosine);
+    positions[id] = [
+      origin[0] + dx * cosine + (y * dz - z * dy) * sine + x * axialWeight,
+      origin[1] + dy * cosine + (z * dx - x * dz) * sine + y * axialWeight,
+      origin[2] + dz * cosine + (x * dy - y * dx) * sine + z * axialWeight,
+    ];
+  }
+}
 
 function dihedralDegrees(a: Point3, b: Point3, c: Point3, d: Point3): number | undefined {
   const axis: Point3 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
@@ -187,6 +221,8 @@ export function interpolateReactionFrame(
   const span = Math.max(1e-6, kfB.t - kfA.t);
   const rawLocal = idxA === idxB ? 0 : clamp((t - kfA.t) / span, 0, 1);
   const alpha = smoothstep(rawLocal);
+  const rotation = t > kfA.t && t < kfB.t ? kfA.rotationToNext : undefined;
+  const motionTeaching = rotation?.teaching;
 
   // 找到离当前 t 最近的关键帧用于高亮阶段标题与解说文案
   let nearestIdx = 0;
@@ -198,7 +234,8 @@ export function interpolateReactionFrame(
       nearestIdx = idx;
     }
   });
-  const activeKf = keyframes[nearestIdx];
+  const activeKeyframeIndex = motionTeaching ? idxA : nearestIdx;
+  const activeKf = keyframes[activeKeyframeIndex];
 
   // 1. 原子坐标平滑插值
   const positions: Record<string, [number, number, number]> = {};
@@ -208,6 +245,7 @@ export function interpolateReactionFrame(
     const pB = kfB.positions[atomId] ?? kfA.positions[atomId] ?? [0, 0, 0];
     positions[atomId] = lerpVec3(pA, pB, alpha);
   });
+  if (rotation) applyAxisRotation(positions, kfA.positions, rotation, alpha);
 
   // 2. 化学键动态演变插值（单/双/三键、虚实线渐变、透明度过渡）
   const bondKey = (from: string, to: string) =>
@@ -410,9 +448,10 @@ export function interpolateReactionFrame(
 
   return {
     t,
-    activeKeyframeIndex: nearestIdx,
-    stageName: activeKf.stageName,
-    description: activeKf.description,
+    activeKeyframeIndex,
+    stageName: motionTeaching?.title ?? activeKf.stageName,
+    description: motionTeaching?.cue ?? activeKf.description,
+    motionTeaching,
     energy: evaluateEnergyAt(keyframes, t),
     positions,
     bonds,
