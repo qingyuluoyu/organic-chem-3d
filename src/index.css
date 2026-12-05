@@ -242,6 +242,8 @@ button, input, select { font: inherit; }
 .lesson-launch[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }
 .challenge-launch { color: var(--accent-dark); }
 .challenge-launch[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }
+.lab-header .inquiry-launch { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }
+.inquiry-entry-state { min-height: 100svh; }
 .directory-launch img { flex: 0 0 auto; }
 
 .challenge-stage-prompt {

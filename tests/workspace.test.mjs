@@ -297,3 +297,57 @@ test('all reaction paths fit portrait and landscape viewports with overlays enab
     }
   }
 });
+
+test('inquiry records the original prediction and only completes after valid evidence and transfer', async () => {
+  const { INQUIRIES, INITIAL_INQUIRY_PROGRESS, advanceInquiry } = await vite.ssrLoadModule('/src/data/reactionInquiries.ts');
+  for (const task of INQUIRIES) {
+    const original = task.answer === 'same' ? 'different' : 'same';
+    const wrongEvidence = task.evidence.find(item => item.id !== task.correctEvidence).id;
+    const wrongTransfer = task.transferChoices.find(item => item.id !== task.transferAnswer).id;
+    let state = INITIAL_INQUIRY_PROGRESS;
+    const choose = choice => { state = advanceInquiry(task, state, { type: 'choose', choice }); };
+    const submit = () => { state = advanceInquiry(task, state, { type: 'submit' }); };
+    submit();
+    assert.equal(state.phase, 'predict');
+    choose(wrongEvidence);
+    assert.equal(state.prediction, null);
+    choose(original);
+    submit();
+    assert.equal(state.phase, 'observe');
+    choose(wrongEvidence);
+    submit();
+    assert.equal(state.phase, 'observe');
+    assert.equal(state.retry, true);
+    choose(task.correctEvidence);
+    submit();
+    assert.equal(state.phase, 'transfer');
+    choose(wrongTransfer);
+    submit();
+    assert.equal(state.phase, 'transfer');
+    assert.equal(state.retry, true);
+    choose(task.transferAnswer);
+    submit();
+    assert.equal(state.phase, 'done');
+    assert.equal(state.prediction, original);
+    assert.equal(state.evidence, task.correctEvidence);
+    assert.equal(state.transfer, task.transferAnswer);
+  }
+});
+
+test('alkyne inquiry uses the authored endpoints and isolates the same carbon skeleton in both paths', async () => {
+  const { buildAlkyneStructures, projectInquiryPoint } = await vite.ssrLoadModule('/src/components/inquiry/alkyneStructures.ts');
+  const frames = buildAlkyneStructures(REACTION_MAP['ch5-alkyne-reduction']);
+  assert.equal(frames.length, 2);
+  const centralOrder = structure => structure.bonds.find(bond => bond.from === 'C2' && bond.to === 'C3').order;
+  for (const { before, after } of frames) {
+    assert.equal(centralOrder(before), 3);
+    assert.equal(centralOrder(after), 2);
+    assert.equal(before.atoms.length, 10);
+    assert.equal(after.atoms.length, 12);
+    assert.ok(after.atoms.every(atom => atom.element === 'C' || atom.element === 'H'));
+  }
+  const [lindlar, sodium] = frames.map(path => path.after);
+  assert.ok(lindlar.positions.C1[1] * lindlar.positions.C4[1] > 0);
+  assert.ok(sodium.positions.C1[1] * sodium.positions.C4[1] < 0);
+  assert.notDeepEqual(projectInquiryPoint(lindlar.positions.C1, 0), projectInquiryPoint(lindlar.positions.C1, 45));
+});

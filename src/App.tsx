@@ -17,6 +17,7 @@ import type { LessonApiConfig } from './utils/lessonModel';
 import type { GeneratedLesson, LessonScene } from './utils/lessonGeneration';
 import moleculeMark from './assets/molecule-mark.svg';
 import { getReactionChallenge, type ChallengeEvidence, type ChallengeId } from './data/reactionChallenges';
+import type { InquiryId } from './data/reactionInquiries';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -27,6 +28,12 @@ const LAYERS = [
 const ReactionPlayer = lazy(() =>
   import('./components/viewer/ReactionPlayer').then(module => ({ default: module.ReactionPlayer }))
 );
+const InquiryWorkspace = lazy(() => import('./components/inquiry/InquiryWorkspace'));
+
+function readInquiry(): InquiryId | null {
+  const id = new URLSearchParams(window.location.search).get('inquiry');
+  return id === 'alkyne' || id === 'neutralization' ? id : null;
+}
 
 export const App = () => {
   const [reaction, setReaction] = useState(DEFAULT_REACTION);
@@ -40,6 +47,7 @@ export const App = () => {
   const [layers, setLayers] = useState({ orbitals: false, arrows: true, measurements: false });
   const [cameraRequest, setCameraRequest] = useState({ action: 'reset' as 'fit' | 'reset' | 'horizontal', count: 0 });
   const [directoryOpen, setDirectoryOpen] = useState(false);
+  const [inquiry, setInquiry] = useState(readInquiry);
   const [challenge, setChallenge] = useState<{ id: ChallengeId; attempt: number } | null>(() => {
     const direct = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
     return direct ? { id: direct.id, attempt: 0 } : null;
@@ -56,7 +64,10 @@ export const App = () => {
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const lessonTrigger = useRef<HTMLButtonElement>(null);
   const challengeTrigger = useRef<HTMLButtonElement>(null);
+  const inquiryTrigger = useRef<HTMLButtonElement>(null);
+  const wasInInquiry = useRef(Boolean(inquiry));
   const classroomTrigger = useRef<HTMLElement>(null);
+  const challengeFocusPending = useRef<'open' | 'close' | null>(null);
   const previousInspector = useRef(false);
   const toastTimeout = useRef<number>(0);
 
@@ -136,6 +147,58 @@ export const App = () => {
     void selectReaction(retryId);
   }, [selectReaction]);
 
+  useEffect(() => {
+    function syncRoute() {
+      const id = readInquiry();
+      if (id) setPlaying(false);
+      setInquiry(id);
+
+      const nextChallenge = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
+      if (nextChallenge?.id === challenge?.id) return;
+      ++selectionVersion.current;
+      setReactionRequest(null);
+      setChallengeEvidence(null);
+      setChallenge(nextChallenge ? { id: nextChallenge.id, attempt: 0 } : null);
+      setShowLesson(false);
+      setInspectorOpen(Boolean(nextChallenge));
+      setPlaying(false);
+    }
+    window.addEventListener('popstate', syncRoute);
+    return () => window.removeEventListener('popstate', syncRoute);
+  }, [challenge?.id]);
+
+  useEffect(() => {
+    if (!inquiry && wasInInquiry.current) (inquiryTrigger.current ?? challengeTrigger.current)?.focus();
+    wasInInquiry.current = Boolean(inquiry);
+  }, [inquiry]);
+
+  useEffect(() => {
+    if (inquiry || !challengeFocusPending.current) return;
+    if (challengeFocusPending.current === 'open' && challenge) challengeTrigger.current?.focus();
+    else if (challengeFocusPending.current === 'close' && !challenge) classroomTrigger.current?.focus();
+    challengeFocusPending.current = null;
+  }, [challenge, inquiry]);
+
+  function openInquiry(id: InquiryId) {
+    setPlaying(false);
+    const url = new URL(window.location.href);
+    url.searchParams.set('inquiry', id);
+    if (inquiry) window.history.replaceState(window.history.state, '', url);
+    else window.history.pushState({ chemistryInquiry: true }, '', url);
+    setInquiry(id);
+  }
+
+  function closeInquiry() {
+    if (window.history.state?.chemistryInquiry) {
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('inquiry');
+    window.history.replaceState(window.history.state, '', url);
+    setInquiry(null);
+  }
+
   function changeReaction(id: string) {
     closeDirectory();
     clearChallenge();
@@ -160,7 +223,8 @@ export const App = () => {
   }
 
   function closeInspector() {
-    if (inspectorOpen) (challenge ? challengeTrigger : showLesson ? lessonTrigger : inspectorTrigger).current?.focus();
+    if (challenge) challengeFocusPending.current = 'close';
+    else if (inspectorOpen) (showLesson ? lessonTrigger : inspectorTrigger).current?.focus();
     clearChallenge();
     setShowLesson(false);
     setInspectorOpen(false);
@@ -246,6 +310,10 @@ export const App = () => {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (inquiry) {
+        if (event.key === 'Escape' && !(event.target instanceof HTMLSelectElement)) closeInquiry();
+        return;
+      }
       if (event.key === 'Escape') {
         if (presenting) leavePresentation();
         else if (directoryOpen) closeDirectory();
@@ -272,6 +340,18 @@ export const App = () => {
     window.clearTimeout(toastTimeout.current);
     toastTimeout.current = window.setTimeout(() => setToast(''), 3400);
   }
+
+  if (inquiry) return (
+    <SceneLoadBoundary fallback={<main className="scene-load-state inquiry-entry-state" role="alert">
+      <p>反应探究载入失败。</p>
+      <button type="button" className="workspace-button" onClick={() => window.location.reload()}>重载页面</button>
+      <button type="button" className="workspace-button" onClick={closeInquiry}>返回课堂</button>
+    </main>}>
+      <Suspense fallback={<main className="scene-load-state inquiry-entry-state" role="status">正在打开反应探究…</main>}>
+        <InquiryWorkspace id={inquiry} onChoose={openInquiry} onClose={closeInquiry} />
+      </Suspense>
+    </SceneLoadBoundary>
+  );
 
   return (
     <div className="lab-shell" data-presentation={presenting} data-inspector={inspectorOpen}
@@ -326,11 +406,14 @@ export const App = () => {
           </button>
         ) : (
           <div className="header-actions">
-            <button ref={challengeTrigger} type="button" className="workspace-button challenge-launch"
+            {challenge ? <button ref={challengeTrigger} type="button" className="workspace-button challenge-launch"
               aria-label="反应预测挑战" aria-pressed={Boolean(challenge)} aria-controls="reaction-inspector"
-              onClick={() => challenge ? closeInspector() : startChallenge('alkyne')}>
+              onClick={closeInspector}>
               <Crosshair size={16} /><span>挑战</span>
-            </button>
+            </button> : <button ref={inquiryTrigger} type="button" className="workspace-button inquiry-launch"
+              aria-label="反应探究" onClick={() => openInquiry('alkyne')}>
+              <ArrowRightLeft size={16} aria-hidden="true" /><span>探究</span>
+            </button>}
             <button
               ref={lessonTrigger}
               type="button"
@@ -352,6 +435,12 @@ export const App = () => {
                 <Presentation size={16} /><span className="wide-label">课堂工具</span><ChevronDown size={13} className="wide-label" />
               </summary>
               <div className="tool-content">
+                <button className="tool-option" type="button" onClick={() => {
+                  const menu = classroomTrigger.current?.closest('details');
+                  if (menu) menu.open = false;
+                  challengeFocusPending.current = 'open';
+                  startChallenge('alkyne');
+                }}><Crosshair size={17} />反应预测挑战</button>
                 <button className="tool-option" type="button" onClick={enterPresentation}><Maximize2 size={17} />课堂演示</button>
                 <button className="tool-option" type="button" onClick={exportPNG}><ImageDown size={17} />导出透明 PNG</button>
               </div>
