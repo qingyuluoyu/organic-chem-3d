@@ -129,3 +129,112 @@ test('a standalone snapshot and the on-screen SVG share the same marked bond str
   assert.match(preview, />C1<\/text>/);
   assert.match(preview, />C2<\/text>/);
 });
+
+test('all-atom snapshots retain ordinary bonded hydrogens and exclude missing and nonfinite positions', () => {
+  const atoms = [
+    { id: 'C1', element: 'C' }, { id: 'H1', element: 'H' },
+    { id: 'H2', element: 'H' }, { id: 'O1', element: 'O' },
+  ];
+  const snapshot = frame('结构', atoms, { C1: [0, 0, 0], H1: [1, 0, 0], O1: [0, Infinity, 0], unknown: [1, 1, 0] },
+    [bond('C1', 'H1'), bond('C1', 'O1')]);
+  const [staticFigure] = prepare([snapshot]);
+  const [allAtoms] = prepare([{ ...snapshot, focusAtomIds: ['C1'], showAllAtoms: true }]);
+  assert.deepEqual(staticFigure.atoms.map(point => point.id), ['C1']);
+  assert.deepEqual(allAtoms.atoms.map(point => point.id), ['C1', 'H1']);
+  assert.deepEqual(allAtoms.bonds.map(edge => [edge.from.id, edge.to.id, edge.order]), [['C1', 'H1', 1]]);
+  assert.ok(atom(allAtoms, 'H1').x > atom(allAtoms, 'C1').x);
+});
+
+test('all-atom aligned snapshots separate coincident hydrogen projections while preserving the alignment axis', () => {
+  const frames = ch5AlkyneReduction.variants.map(variant => ({
+    title: variant.conditionLabel,
+    atoms: variant.atoms.map(({ id, element }) => ({ id, element })),
+    snapshot: interpolateReactionFrame(variant.keyframes, 1),
+    showAllAtoms: true,
+  }));
+  const [cis, trans] = prepare(frames, ['C2', 'C3', 'C1']);
+  for (const figure of [cis, trans]) {
+    assert.equal(atom(figure, 'C2').y, atom(figure, 'C3').y);
+    assert.equal(new Set(figure.atoms.map(({ x, y }) => `${x},${y}`)).size, figure.atoms.length);
+  }
+  assert.equal(atom(cis, 'C2').y, atom(trans, 'C2').y);
+  assert.equal(distance(cis, 'C2', 'C3'), distance(trans, 'C2', 'C3'));
+});
+
+for (const { reactionId, tA, tB, closeAtoms } of [
+  { reactionId: 'ch9-pinacol-rearrangement', tA: 0.66, tB: 0.75, closeAtoms: ['C3', 'C_mig'] },
+  { reactionId: 'ch6-eas-benzene', tA: 0.3, tB: 0.8, closeAtoms: ['Br1', 'Br2'] },
+]) {
+  test(`${reactionId} keeps nearby atom targets separately visible in the all-atom comparison`, async () => {
+    const { loadReaction } = await vite.ssrLoadModule('/src/data/reactions/index.ts');
+    const reaction = await loadReaction(reactionId);
+    const frames = [tA, tB].map(t => ({
+      title: '预测',
+      atoms: reaction.atoms.map(({ id, element }) => ({ id, element })),
+      snapshot: interpolateReactionFrame(reaction.keyframes, t),
+      showAllAtoms: true,
+    }));
+    const [, afterFigure] = prepare(frames);
+    const gap = distance(afterFigure, ...closeAtoms);
+    assert.ok(gap >= 10, `Expected separate target centers, got ${gap.toFixed(3)} SVG units`);
+  });
+}
+
+test('interactive SVG exposes neutral atom buttons and keeps selection out of the static export', async () => {
+  const { TrackingDiagram } = await vite.ssrLoadModule('/src/components/tracking/StructureTrackingDiagram.tsx');
+  const [figure] = prepare([frame('预测', [
+    { id: 'C1', element: 'C' }, { id: 'answer-hydrogen', element: 'H' },
+  ], { C1: [0, 0, 0], 'answer-hydrogen': [1, 0, 0] }, [bond('C1', 'answer-hydrogen')], { showAllAtoms: true })]);
+  const selectedAtomId = 'answer-hydrogen';
+  const interactive = renderToStaticMarkup(createElement(TrackingDiagram, { figure, onPickAtom() {}, selectedAtomId }));
+  const locked = renderToStaticMarkup(createElement(TrackingDiagram, { figure, selectedAtomId }));
+  const exported = diagram.createTrackingDiagramsSvg([figure], '预测');
+  assert.match(interactive, /<svg[^>]*role="group"/);
+  assert.match(interactive, /role="button"[^>]*tabindex="0"[^>]*aria-label="原子 C 1"[^>]*aria-pressed="false"/);
+  assert.match(interactive, /role="button"[^>]*tabindex="0"[^>]*aria-label="原子 H 2"[^>]*aria-pressed="true"/);
+  assert.doesNotMatch(interactive, /answer-hydrogen/);
+  assert.match(locked, /stroke-dasharray="4 2"/);
+  assert.doesNotMatch(locked, /role="button"/);
+  assert.doesNotMatch(exported, /stroke-dasharray="4 2"|role="button"|aria-pressed|tabindex/);
+  const strokes = xml => Array.from(xml.matchAll(/<line ([^>]*?)(?:\/>|><\/line>)/g), ([, attributes]) => attributes);
+  assert.equal(strokes(interactive).length, 1);
+  assert.deepEqual(strokes(interactive), strokes(exported));
+});
+
+test('a candidate and a revealed mark can both be distinguished on the same atom', async () => {
+  const { TrackingDiagram } = await vite.ssrLoadModule('/src/components/tracking/StructureTrackingDiagram.tsx');
+  const [figure] = prepare([frame('答案', [{ id: 'O1', element: 'O' }], { O1: [0, 0, 0] }, [], { markedAtomId: 'O1' })]);
+  const markup = renderToStaticMarkup(createElement(TrackingDiagram, { figure, selectedAtomId: 'O1' }));
+  const rings = Array.from(markup.matchAll(/<circle [^>]*r="([\d.]+)" fill="none"[^>]*stroke-width="([\d.]+)"/g),
+    ([, radius, strokeWidth]) => ({ radius: Number(radius), strokeWidth: Number(strokeWidth) }));
+  assert.equal(rings.length, 2);
+  assert.ok(rings[1].radius - rings[1].strokeWidth / 2 > rings[0].radius + rings[0].strokeWidth / 2);
+});
+
+test('atom buttons activate on Enter and Space and pick the nearer atom within overlapping targets', async () => {
+  const { TrackingDiagram } = await vite.ssrLoadModule('/src/components/tracking/StructureTrackingDiagram.tsx');
+  const [figure] = prepare([frame('预测', [
+    { id: 'C1', element: 'C' }, { id: 'H1', element: 'H' },
+  ], { C1: [0, 0, 0], H1: [0.15, 0, 0] }, [bond('C1', 'H1')], { showAllAtoms: true })]);
+  const picked = [];
+  const svg = TrackingDiagram({ figure, onPickAtom: id => picked.push(id) });
+  const controls = svg.props.children.flat().filter(child => child?.props?.role === 'button');
+  assert.equal(controls.length, 2);
+  const [carbon, hydrogen] = controls;
+  const pressed = [];
+  for (const key of ['Enter', ' ', 'ArrowRight']) {
+    hydrogen.props.onKeyDown({ key, preventDefault() { pressed.push(key); }, stopPropagation() {} });
+  }
+  assert.deepEqual(pressed, ['Enter', ' ']);
+  assert.deepEqual(picked, ['H1', 'H1']);
+  hydrogen.props.onClick({ detail: 0 });
+  const point = atom(figure, 'C1');
+  const ownerSVGElement = {
+    getScreenCTM: () => ({ inverse: () => ({}) }),
+    createSVGPoint: () => ({ matrixTransform() { return { x: this.x / 2, y: this.y / 2 }; } }),
+  };
+  // The topmost overlapping hydrogen target receives the event, but carbon is closer to the pointer.
+  hydrogen.props.onClick({ detail: 1, clientX: point.x * 2, clientY: point.y * 2, currentTarget: { ownerSVGElement } });
+  assert.deepEqual(picked, ['H1', 'H1', 'H1', 'C1']);
+  assert.equal(carbon.props['aria-pressed'], false);
+});

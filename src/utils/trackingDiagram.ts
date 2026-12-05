@@ -9,6 +9,7 @@ export interface TrackingDiagramFrame {
   markedAtomId?: string;
   markedBond?: readonly [string, string];
   focusAtomIds?: readonly string[];
+  showAllAtoms?: boolean;
 }
 
 type Vec3 = readonly [number, number, number];
@@ -102,6 +103,7 @@ function visibleAtoms(frame: TrackingDiagramFrame, ordinaryHydrogens: Map<string
   const focus = frame.focusAtomIds?.length ? new Set(frame.focusAtomIds) : undefined;
   return frame.atoms.filter(atom => {
     if (!frame.snapshot.positions[atom.id]?.every(Number.isFinite)) return false;
+    if (frame.showAllAtoms) return true;
     if (frame.markedAtomId === atom.id || frame.markedBond?.includes(atom.id)) return true;
     if (focus) return focus.has(atom.id);
     const carbon = ordinaryHydrogens.get(atom.id);
@@ -140,17 +142,7 @@ function formatCoordinate(value: number) {
   return Math.round(value * 1000) / 1000;
 }
 
-export function prepareTrackingDiagrams(frames: readonly TrackingDiagramFrame[], alignAtomIds?: readonly string[]): TrackingDiagramFigure[] {
-  if (!frames.length) return [];
-  const hydrogenByFrame = frames.map(getOrdinaryCarbonHydrogens);
-  const atomsByFrame = frames.map((frame, index) => visibleAtoms(frame, hydrogenByFrame[index], hydrogenByFrame));
-  const aligned = alignAtomIds?.length === 3 ? frames.map(frame => alignPlane(frame.snapshot.positions, alignAtomIds)) : undefined;
-  const planes = aligned?.every((plane): plane is Plane => plane !== undefined)
-    ? aligned
-    : new Array<Plane>(frames.length).fill(chooseCommonPlane(frames, atomsByFrame));
-  const projected = frames.map((frame, index) => atomsByFrame[index].map(atom =>
-    project(frame.snapshot.positions[atom.id], planes[index]),
-  ));
+function plotLayout(projected: Point[][]) {
   const points = projected.flat();
   const bounds = {
     left: points.length ? Math.min(...points.map(point => point.x)) : 0,
@@ -162,8 +154,75 @@ export function prepareTrackingDiagrams(frames: readonly TrackingDiagramFrame[],
     (TRACKING_DIAGRAM_WIDTH - 64) / (bounds.right - bounds.left || 1),
     (TRACKING_DIAGRAM_HEIGHT - 109) / (bounds.bottom - bounds.top || 1),
   );
-  const centerX = (bounds.left + bounds.right) / 2;
-  const centerY = (bounds.top + bounds.bottom) / 2;
+  return { scale, centerX: (bounds.left + bounds.right) / 2, centerY: (bounds.top + bounds.bottom) / 2 };
+}
+
+function tiltPlane(plane: Plane, axis: 'horizontal' | 'vertical', angle: number): Plane {
+  const [hx, hy, hz] = plane.horizontal;
+  const [vx, vy, vz] = plane.vertical;
+  const normal: Vec3 = [hy * vz - hz * vy, hz * vx - hx * vz, hx * vy - hy * vx];
+  const [x, y, z] = plane[axis];
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  const tilted: Vec3 = [x * cosine + normal[0] * sine, y * cosine + normal[1] * sine, z * cosine + normal[2] * sine];
+  return { ...plane, [axis]: tilted };
+}
+
+const pickingTilts = [Math.PI / 12, -Math.PI / 12, Math.PI / 6, -Math.PI / 6];
+const commonPickingPlanes = commonPlanes.flatMap(plane => [plane, ...pickingTilts.flatMap(angle => [
+  tiltPlane(plane, 'vertical', angle), tiltPlane(plane, 'horizontal', angle),
+])]);
+
+function minimumPickingSeparation(frames: readonly TrackingDiagramFrame[], projected: Point[][]) {
+  let minimumSquared = Infinity;
+  for (const [index, points] of projected.entries()) {
+    if (!frames[index].showAllAtoms) continue;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const dx = points[i].x - points[j].x;
+        const dy = points[i].y - points[j].y;
+        minimumSquared = Math.min(minimumSquared, dx * dx + dy * dy);
+      }
+    }
+  }
+  return Math.sqrt(minimumSquared) * plotLayout(projected).scale;
+}
+
+function projectFrames(frames: readonly TrackingDiagramFrame[], atomsByFrame: AtomDef[][], aligned?: Plane[]) {
+  const projectOn = (planes: Plane[]) => frames.map((frame, index) => atomsByFrame[index].map(atom =>
+    project(frame.snapshot.positions[atom.id], planes[index]),
+  ));
+  const shared = (plane: Plane) => frames.map(() => plane);
+  const original = projectOn(aligned ?? shared(chooseCommonPlane(frames, atomsByFrame)));
+  if (!frames.some(frame => frame.showAllAtoms)) return original;
+  let bestSeparation = minimumPickingSeparation(frames, original);
+  // Keep the existing view when the closest atom centers are already easy to distinguish.
+  if (bestSeparation >= 14) return original;
+
+  // Aligned frames share a tilt around their respective horizontal axes.
+  const alternatives = aligned
+    ? pickingTilts.map(angle => aligned.map(plane => tiltPlane(plane, 'vertical', angle)))
+    : commonPickingPlanes.map(shared);
+  let best = original;
+  for (const planes of alternatives) {
+    const candidate = projectOn(planes);
+    const separation = minimumPickingSeparation(frames, candidate);
+    if (separation > bestSeparation) {
+      best = candidate;
+      bestSeparation = separation;
+    }
+  }
+  return best;
+}
+
+export function prepareTrackingDiagrams(frames: readonly TrackingDiagramFrame[], alignAtomIds?: readonly string[]): TrackingDiagramFigure[] {
+  if (!frames.length) return [];
+  const hydrogenByFrame = frames.map(getOrdinaryCarbonHydrogens);
+  const atomsByFrame = frames.map((frame, index) => visibleAtoms(frame, hydrogenByFrame[index], hydrogenByFrame));
+  const aligned = alignAtomIds?.length === 3 ? frames.map(frame => alignPlane(frame.snapshot.positions, alignAtomIds)) : undefined;
+  const projection = aligned?.every((plane): plane is Plane => plane !== undefined) ? aligned : undefined;
+  const projected = projectFrames(frames, atomsByFrame, projection);
+  const { scale, centerX, centerY } = plotLayout(projected);
 
   return frames.map((frame, index) => {
     const atoms: DiagramAtom[] = atomsByFrame[index].map((atom, atomIndex) => {
@@ -248,9 +307,13 @@ function bondGraphics(bond: DiagramBond): Graphic[] {
   });
 }
 
+export function getTrackingAtomRadius(label: string) {
+  return Math.min(22, Math.max(label === 'H' ? 8 : 10.5, label.length * 3.4 + 3));
+}
+
 function atomGraphics(atom: DiagramAtom): Graphic[] {
   const { x, y, mark } = atom;
-  const radius = Math.min(22, Math.max(atom.label === 'H' ? 8 : 10.5, atom.label.length * 3.4 + 3));
+  const radius = getTrackingAtomRadius(atom.label);
   const fontSize = Math.min(10.5, (radius - 3) * 2 / (Math.max(1, atom.label.length) * 0.58));
   const elementColor = ELEMENT_VISUALS[atom.element].color;
   const ring: Graphic[] = mark ? [{ tag: 'circle', attrs: {

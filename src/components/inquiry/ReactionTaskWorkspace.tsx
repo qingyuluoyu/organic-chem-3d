@@ -13,6 +13,7 @@ export interface TaskViewOptions {
   view: TrackingView;
   revealMark: boolean;
   pickAtom: boolean;
+  identify?: boolean;
 }
 
 function resolveCapturedTask(draft: ReactionTaskDraft, a?: TaskEvidence, b?: TaskEvidence): ReturnType<typeof resolveReactionTask> {
@@ -86,7 +87,9 @@ export default function ReactionTaskWorkspace({ reaction, currentPath, currentFr
 
   function showEvidence(choice: TaskChoice, evidence: TaskEvidence, options?: Omit<TaskViewOptions, 'view'>) {
     const view = choice === 'A' ? seed?.a : seed?.b;
-    onEvidence(evidence, view && { view, revealMark: options?.revealMark ?? true, pickAtom: options?.pickAtom ?? false });
+    onEvidence(evidence, view && {
+      view, revealMark: options?.revealMark ?? true, pickAtom: options?.pickAtom ?? false, identify: options?.identify,
+    });
     setActive(choice);
   }
 
@@ -104,7 +107,7 @@ export default function ReactionTaskWorkspace({ reaction, currentPath, currentFr
     setExplanation('');
     setShowReference(false);
     const first = identify ? task.correct : 'A';
-    showEvidence(first, task.choices[first], { revealMark: !identify && !hideMark, pickAtom: identify });
+    showEvidence(first, task.choices[first], { revealMark: !identify && !hideMark, pickAtom: identify, identify });
     if (seed) onSaveTask?.({
       question: task.question, correct: task.correct, mode: identify ? 'identify' : 'choice', hideMark: identify || hideMark,
       transferQuestion: task.transfer?.question ?? '', transferAnswer: task.transfer?.answer ?? '',
@@ -117,7 +120,7 @@ export default function ReactionTaskWorkspace({ reaction, currentPath, currentFr
       if (!pickedAtomId) return;
       setSubmitted(pickedAtomId);
       if (pickedAtomId === markedAtom?.id) {
-        showEvidence(task.correct, task.choices[task.correct], { revealMark: true, pickAtom: false });
+        showEvidence(task.correct, task.choices[task.correct], { revealMark: true, pickAtom: false, identify: true });
       }
     } else if (answer) {
       setSubmitted(answer);
@@ -126,7 +129,7 @@ export default function ReactionTaskWorkspace({ reaction, currentPath, currentFr
   }
 
   return (
-    <aside className="lab-inspector reaction-task" data-open="true" aria-label={student ? '学生任务预览' : '当前反应出题'}>
+    <aside className="lab-inspector reaction-task" data-open="true" data-student={student} aria-label={student ? '学生任务预览' : '当前反应出题'}>
       <div className="inspector-heading">
         <span className="inspector-icon"><Crosshair size={18} aria-hidden="true" /></span>
         <h2 ref={heading} tabIndex={-1}>{student ? '学生任务预览' : '用当前反应出题'}</h2>
@@ -136,7 +139,7 @@ export default function ReactionTaskWorkspace({ reaction, currentPath, currentFr
         <p className="reaction-task-context">{reaction.title}</p>
         <h3>{task.question}</h3>
         {identify ? !complete && <div className="reaction-task-instruction">
-          <p>在中央模型中点选一个原子，再核对你的选择。</p>
+          <p>在结构视图中点选一个原子，再核对你的选择。</p>
           <p className="reaction-task-pick-status" role="status">{pickedAtomId ? '已选中一个原子' : ''}</p>
         </div> : <>
           <div className="reaction-task-scenes" aria-label="观察画面">

@@ -3,18 +3,17 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { AtomDef, ReactionData } from '../../types/reaction';
 import type { FrameSnapshot } from '../../utils/interpolation';
 import {
-  getCapturedTaskSeed, projectTrackingMark, readTrackingView, sameTrackingView, trackingAlignment,
-  type CapturedTaskSeed, type ResolvedTrackingView, type TrackingTarget, type TrackingView,
+  getCapturedTaskSeed, projectTrackingMark, sameTrackingView,
+  type CapturedTaskSeed, type TrackingTarget, type TrackingView,
 } from '../../utils/reactionTracking';
+import { prepareClassroomComparison, type CompleteTrackingPair, type TrackingPair, type TrackingSide } from '../../utils/classroomComparison';
 import type { SavedTrackingTask } from '../../utils/trackingFile';
 import { exportTrackingDiagrams, getTrackingAtomName, prepareTrackingDiagrams } from '../../utils/trackingDiagram';
 import { TrackingDiagram } from './StructureTrackingDiagram';
 import './structure-tracking.css';
 
 const SIDES = ['A', 'B'] as const;
-export type TrackingSide = typeof SIDES[number];
-export type TrackingPair = Partial<Record<TrackingSide, TrackingView>>;
-export type CompleteTrackingPair = Record<TrackingSide, TrackingView>;
+export type { CompleteTrackingPair, TrackingPair, TrackingSide } from '../../utils/classroomComparison';
 
 interface Props {
   reaction: ReactionData;
@@ -72,9 +71,7 @@ export default function TrackingWorkspace({
     target: { kind: 'bond', from: bond.from, to: bond.to },
   })));
 
-  const a = useMemo(() => saved.A && readTrackingView(reaction, saved.A), [reaction, saved.A]);
-  const b = useMemo(() => saved.B && readTrackingView(reaction, saved.B), [reaction, saved.B]);
-  const alignment = a && b ? trackingAlignment(reaction, a, b) : undefined;
+  const { a, b, aligned, figures: savedFigures } = useMemo(() => prepareClassroomComparison(reaction, saved), [reaction, saved]);
   const livePreview = a || b ? undefined : snapshot;
   const figures = useMemo(() => {
     if (livePreview) {
@@ -84,23 +81,8 @@ export default function TrackingWorkspace({
         markedAtomId: mark.atomId, markedBond: mark.bond ?? mark.missingBond,
       }]);
     }
-    const entries: { side: TrackingSide; frame: ResolvedTrackingView; selection: TrackingView['selection'] }[] = [];
-    if (a) entries.push({ side: 'A', frame: a, selection: saved.A?.selection });
-    if (b) entries.push({ side: 'B', frame: b, selection: saved.B?.selection });
-    const backbone = alignment && reaction.trackingCorrespondence?.sharedAtomIds;
-    const markedIds = entries.flatMap(entry => {
-      const target = entry.selection?.target;
-      return !target ? [] : target.kind === 'atom' ? [target.atomId] : [target.from, target.to];
-    });
-    const focusAtomIds = markedIds.every(id => backbone?.includes(id)) ? backbone : undefined;
-    return prepareTrackingDiagrams(entries.map(({ side, frame, selection: placedMark }) => {
-      const mark = projectTrackingMark(reaction, placedMark, frame.pathId, frame.snapshot);
-      return {
-        title: side + ' · ' + frame.title, atoms: frame.atoms, snapshot: frame.snapshot,
-        markedAtomId: mark.atomId, markedBond: mark.bond ?? mark.missingBond, focusAtomIds,
-      };
-    }), alignment);
-  }, [a, b, alignment, atoms, livePreview, pathId, reaction, selection, saved.A?.selection, saved.B?.selection]);
+    return SIDES.flatMap(side => savedFigures[side] ?? []);
+  }, [atoms, livePreview, pathId, reaction, selection, savedFigures]);
 
   const views = saved.A && saved.B && a && b ? { A: saved.A, B: saved.B } : undefined;
   const taskSeed = views && getCapturedTaskSeed(reaction, views.A, views.B);
@@ -156,7 +138,7 @@ export default function TrackingWorkspace({
               <Maximize2 size={14} aria-hidden="true" />放大对照
             </button>}
           </div>
-          {a && b && <p className="tracking-help">{alignment ? '共同碳骨架对照' : a.pathId === b.pathId && !reaction.schematic ? '按同一比例显示' : '分别展示所选结构'}</p>}
+          {a && b && <p className="tracking-help">{aligned ? '共同碳骨架对照' : a.pathId === b.pathId && !reaction.schematic ? '按同一比例显示' : '分别展示所选结构'}</p>}
           <div className="tracking-figures" data-pair={figures.length > 1}>
             {figures.map((figure, index) => <TrackingDiagram key={index} figure={figure} />)}
           </div>

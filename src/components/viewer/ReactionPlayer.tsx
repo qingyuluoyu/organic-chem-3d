@@ -44,6 +44,8 @@ interface ReactionPlayerProps {
   showArrows: boolean;
   showMeasurements: boolean;
   cameraRequest: CameraRequest;
+  onSceneStatus?: (status: 'ready' | 'failed') => void;
+  renderOnDemand?: boolean;
   onPickAtom?: (atomId: string) => void;
   onPickBond?: (from: string, to: string) => void;
   markedAtomId?: string;
@@ -163,6 +165,73 @@ const CameraController: React.FC<{
   );
 };
 
+const SceneStatusBridge: React.FC<{
+  onSceneStatus: NonNullable<ReactionPlayerProps['onSceneStatus']>;
+}> = ({ onSceneStatus }) => {
+  const { gl, scene, invalidate } = useThree();
+  const report = useRef(onSceneStatus);
+
+  useLayoutEffect(() => {
+    report.current = onSceneStatus;
+  }, [onSceneStatus]);
+
+  useLayoutEffect(() => {
+    const canvas = gl.domElement;
+    const context = gl.getContext();
+    const previousAfterRender = scene.onAfterRender;
+    let scheduledFrame: number | undefined;
+    let failed = false;
+
+    function handleContextLoss() {
+      if (failed || !canvas.isConnected) return;
+      failed = true;
+      stopWatchingFrames();
+      report.current('failed');
+    }
+
+    function handleContextRestore() {
+      if (!failed || !canvas.isConnected || context.isContextLost()) return;
+      failed = false;
+      scene.onAfterRender = afterRender;
+      invalidate();
+    }
+
+    const afterRender: typeof scene.onAfterRender = (...args) => {
+      previousAfterRender.apply(scene, args);
+      if (args[0] !== gl || gl.getRenderTarget() !== null || !canvas.width || !canvas.height) return;
+      stopWatchingFrames();
+      // Give the completed draw a browser frame before replacing the loading state.
+      scheduledFrame = requestAnimationFrame(() => {
+        scheduledFrame = undefined;
+        if (failed || !canvas.isConnected) return;
+        if (context.isContextLost()) handleContextLoss();
+        else report.current('ready');
+      });
+    };
+
+    function stopWatchingFrames() {
+      if (scene.onAfterRender === afterRender) scene.onAfterRender = previousAfterRender;
+      if (scheduledFrame !== undefined) {
+        cancelAnimationFrame(scheduledFrame);
+        scheduledFrame = undefined;
+      }
+    }
+
+    canvas.addEventListener('webglcontextlost', handleContextLoss);
+    canvas.addEventListener('webglcontextrestored', handleContextRestore);
+    scene.onAfterRender = afterRender;
+    if (context.isContextLost()) handleContextLoss();
+
+    return () => {
+      stopWatchingFrames();
+      canvas.removeEventListener('webglcontextlost', handleContextLoss);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestore);
+    };
+  }, [gl, scene, invalidate]);
+
+  return null;
+};
+
 /**
  * R3F 内部场景透明背景 PNG 导出桥接器
  * 使用 try ... finally 严格保护并还原 scene.background、fog、clearAlpha 与参考网格状态
@@ -244,6 +313,8 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
   showArrows,
   showMeasurements,
   cameraRequest,
+  onSceneStatus,
+  renderOnDemand = false,
   onPickAtom,
   onPickBond,
   markedAtomId,
@@ -326,6 +397,7 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
       onPointerUpCapture={canPick ? trackPickGesture : undefined}
     >
       <Canvas
+        frameloop={renderOnDemand ? 'demand' : 'always'}
         className="touch-none"
         style={{ touchAction: 'none' }}
         shadows
@@ -334,6 +406,7 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
       >
         <color attach="background" args={[SCENE_BACKGROUND]} />
 
+        {onSceneStatus && <SceneStatusBridge onSceneStatus={onSceneStatus} />}
         <SceneExportBridge exportFnRef={exportFnRef} gridGroupRef={gridGroupRef} />
 
         <hemisphereLight args={['#ffffff', '#8196b4', 0.78]} />

@@ -29,7 +29,9 @@ import {
 import {
   MAX_TRACKING_FILE_BYTES, parseTrackingFile, serializeTrackingFile, validateTrackingFile, type SavedTrackingTask,
 } from './utils/trackingFile';
-import type { CompleteTrackingPair, TrackingPair, TrackingSide } from './components/tracking/TrackingWorkspace';
+import { concealClassroomAtomHints, prepareClassroomComparison, type CompleteTrackingPair, type TrackingPair, type TrackingSide } from './utils/classroomComparison';
+import { prepareTrackingDiagrams } from './utils/trackingDiagram';
+import { TrackingDiagram } from './components/tracking/StructureTrackingDiagram';
 import type { TaskViewOptions } from './components/inquiry/ReactionTaskWorkspace';
 
 const LAYERS = [
@@ -85,6 +87,9 @@ export const App = () => {
   const [taskSession, setTaskSession] = useState<{ frame: number; origin: TrackingView; seed?: CapturedTaskSeed } | null>(null);
   const [taskDisplay, setTaskDisplay] = useState<TaskViewOptions>();
   const [pickedAtomId, setPickedAtomId] = useState<string>();
+  const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [preferClassroom2D, setPreferClassroom2D] = useState(false);
+  const handleSceneError = useCallback(() => setSceneStatus('failed'), []);
   const [tracking, setTracking] = useState<{
     reaction: ReactionData; selection?: TrackingView['selection']; saved: TrackingPair; activeSide?: TrackingSide; task?: SavedTrackingTask; taskNeedsReview?: boolean;
   } | null>(null);
@@ -157,23 +162,49 @@ export const App = () => {
   const hiddenTeachingMark = taskDisplay?.revealMark === false;
   const displayedSelection = taskDisplay
     ? taskDisplay.revealMark ? taskDisplay.view.selection : undefined
-    : projectionView ? projectionView.selection : activeTracking?.selection;
+    : taskSession ? undefined : projectionView ? projectionView.selection : activeTracking?.selection;
   const trackingMark = projectTrackingMark(reaction, displayedSelection, trackingPathId, trackingSnapshot);
   const identifyingAtom = Boolean(taskDisplay?.pickAtom && hiddenTeachingMark);
-  const renderedAtoms = useMemo(() => hiddenTeachingMark ? displayAtoms.map(atom => ({
-    ...atom,
-    label: identifyingAtom || atom.isotopeTag ? undefined : atom.label,
-    radius: identifyingAtom ? undefined : atom.radius,
-    color: undefined,
-    isotopeTag: undefined,
-    highlightColor: undefined,
-    showHalo: false,
-  })) : displayAtoms, [displayAtoms, hiddenTeachingMark, identifyingAtom]);
+  const renderedAtoms = useMemo(() => hiddenTeachingMark ? concealClassroomAtomHints(displayAtoms, identifyingAtom)
+    : displayAtoms, [displayAtoms, hiddenTeachingMark, identifyingAtom]);
+  const visibleSnapshot = activeTracking ? trackingSnapshot : displaySnapshot;
+  const classroomViewControls = Boolean(trackingOpen || presenting || taskSession || sceneStatus === 'failed');
+  const showClassroom2D = classroomViewControls && (preferClassroom2D || sceneStatus !== 'ready');
+  const taskCapture = taskSession?.seed;
+  const comparisonViews = useMemo(() => trackingProjection?.views ?? (taskCapture ? { A: taskCapture.a, B: taskCapture.b } : activeTracking?.saved),
+    [trackingProjection?.views, taskCapture, activeTracking?.saved]);
+  const classroomSide = trackingProjection?.side ?? (taskDisplay && taskCapture
+    ? sameTrackingView(taskCapture.a, taskDisplay.view) ? 'A' : 'B' : displayedSide);
+  const canPick2D = Boolean(taskDisplay?.pickAtom || trackingOpen && !reaction.schematic);
+  const classroomFigure = useMemo(() => {
+    if (!showClassroom2D) return;
+    if (comparisonViews && classroomSide) {
+      const { figures } = prepareClassroomComparison(reaction, comparisonViews, {
+        concealMarks: hiddenTeachingMark, identify: taskDisplay?.identify,
+        pickAllAtoms: canPick2D && !taskSession, neutralTitles: Boolean(taskSession),
+      });
+      if (figures[classroomSide]) return figures[classroomSide];
+    }
+    return prepareTrackingDiagrams([{
+      title: '当前结构', atoms: renderedAtoms, snapshot: visibleSnapshot,
+      markedAtomId: trackingMark.atomId, markedBond: trackingMark.bond ?? trackingMark.missingBond,
+      showAllAtoms: canPick2D || taskDisplay?.identify,
+    }])[0];
+  }, [showClassroom2D, comparisonViews, classroomSide, reaction, hiddenTeachingMark, taskDisplay?.identify,
+    taskSession, renderedAtoms, visibleSnapshot, trackingMark.atomId, trackingMark.bond, trackingMark.missingBond, canPick2D]);
   const presentationScene = presentationLesson?.scene;
   const presentationWaiting = presenting && Boolean(reactionRequest || (presentationScene && reaction.id !== presentationScene.reactionId));
   const recordingNotes = presenting && !presentationWaiting ? getRecordingNotes(reaction, variant, observation, presentationLesson) : undefined;
   const presentElements = [...new Set(atoms.filter(atom => snapshot.positions[atom.id]).map(atom => atom.element))];
   const isotope = atoms.find(atom => atom.isotopeTag && snapshot.positions[atom.id])?.isotopeTag;
+
+  useEffect(() => {
+    if (inquiry || hideScene || presentationWaiting) setSceneStatus('loading');
+  }, [inquiry, hideScene, presentationWaiting]);
+
+  useEffect(() => {
+    if (!classroomViewControls) setPreferClassroom2D(false);
+  }, [classroomViewControls]);
 
   const seek = useCallback((t: number) => {
     setPlaying(false);
@@ -822,7 +853,8 @@ export const App = () => {
         )}
       </header>
 
-      <main className="lab-stage" id="reaction-stage" aria-label="三维分子模型">
+      <main className="lab-stage" id="reaction-stage" aria-label={showClassroom2D ? '二维结构视图' : '三维分子模型'}
+        data-classroom-controls={classroomViewControls} data-classroom-2d={showClassroom2D}>
         {presentationWaiting ? <div className="scene-load-state" role="status">
           {reactionRequest?.status === 'error' ? '剧本载入失败，可在标题处重试。' : '正在载入教案场景…'}
         </div> : hideScene ? <div className="challenge-stage-prompt">
@@ -831,7 +863,7 @@ export const App = () => {
         </div> : <>
         <div className="stage-toolbar">
           <div className="stage-unit">
-            <span className="stage-icon"><Atom size={16} /></span><span>{reaction.schematic ? '3D 键连示意' : '分子视图'}</span>
+            <span className="stage-icon"><Atom size={16} /></span><span>{showClassroom2D ? '二维结构' : reaction.schematic ? '3D 键连示意' : '分子视图'}</span>
           </div>
           <div className="stage-tools">
             {!presenting && !challenge && !taskSession && frames.length > 1 && <button
@@ -841,6 +873,7 @@ export const App = () => {
             ><Crosshair size={16} aria-hidden="true" /><span className="tracking-trigger-label">{reaction.schematic ? '两端对照' : '选中并追踪'}</span>
               <span className="tracking-trigger-short">{reaction.schematic ? '对照' : '追踪'}</span>
             </button>}
+            {!showClassroom2D && <>
             <button
               type="button"
               className="workspace-button stage-button stage-fit-button"
@@ -868,6 +901,7 @@ export const App = () => {
                 <button className="tool-option" type="button" onClick={() => setCameraRequest(previous => ({ action: 'horizontal', count: previous.count + 1 }))}><ArrowRightLeft size={16} />横置视角</button>
               </div>
             </details>
+            </>}
           </div>
         </div>
         {!challenge && !taskSession && !trackingProjection && reaction.variants && (
@@ -884,7 +918,8 @@ export const App = () => {
             </select>
           </label>
         )}
-        <SceneLoadBoundary>
+        <div className="stage-webgl" aria-hidden={showClassroom2D || undefined} data-covered={showClassroom2D}>
+        <SceneLoadBoundary onError={handleSceneError} fallback={showClassroom2D ? <></> : undefined}>
           <Suspense fallback={<SceneLoading />}>
             <ReactionPlayer
               ref={player}
@@ -892,7 +927,9 @@ export const App = () => {
               pathId={variant?.id ?? reaction.id}
               keyframes={frames}
               atoms={renderedAtoms}
-              snapshot={activeTracking ? trackingSnapshot : displaySnapshot}
+              snapshot={visibleSnapshot}
+              onSceneStatus={setSceneStatus}
+              renderOnDemand={showClassroom2D && sceneStatus !== 'loading'}
               markedAtomId={taskDisplay?.pickAtom ? pickedAtomId : trackingMark.atomId}
               markedEndpoints={trackingMark.missingBond}
               markedBond={trackingMark.bond}
@@ -908,7 +945,31 @@ export const App = () => {
             />
           </Suspense>
         </SceneLoadBoundary>
-        <div className="stage-legend" aria-label="分子图例">
+        </div>
+        {showClassroom2D && classroomFigure && <div className="classroom-2d-view"
+          data-has-conditions={Boolean(!challenge && !taskSession && !trackingProjection && reaction.variants?.length)}
+          role="region" aria-label="课堂二维结构"
+          onPointerDownCapture={canPick2D ? () => setPreferClassroom2D(true) : undefined}
+          onFocusCapture={canPick2D ? () => setPreferClassroom2D(true) : undefined}>
+          <TrackingDiagram figure={classroomFigure} selectedAtomId={taskDisplay?.pickAtom ? pickedAtomId : undefined}
+            onPickAtom={canPick2D ? atomId => {
+              setPreferClassroom2D(true);
+              if (taskDisplay?.pickAtom) setPickedAtomId(atomId);
+              else chooseTrackingTarget({ kind: 'atom', atomId });
+            } : undefined} />
+        </div>}
+        {classroomViewControls && <div className="classroom-view-controls">
+          {showClassroom2D && sceneStatus !== 'ready' && <p className="classroom-view-status" role="status">
+            {sceneStatus === 'failed' ? '3D 不可用，可继续用二维结构。' : '3D 加载中，先显示二维结构。'}
+          </p>}
+          <div className="classroom-view-switch" role="group" aria-label="结构显示方式">
+            <button type="button" className="workspace-button" aria-label="显示二维结构" aria-pressed={showClassroom2D}
+              onClick={() => setPreferClassroom2D(true)}>二维</button>
+            <button type="button" className="workspace-button" aria-label="显示三维模型" aria-pressed={!showClassroom2D}
+              disabled={sceneStatus !== 'ready'} onClick={() => setPreferClassroom2D(false)}>3D</button>
+          </div>
+        </div>}
+        {!showClassroom2D && <div className="stage-legend" aria-label="分子图例">
           {presentElements.map(element => (
             <span key={element} title={ELEMENT_VISUALS[element].nameZh}>
               <i style={{ background: ELEMENT_VISUALS[element].color }} />{element}
@@ -919,14 +980,14 @@ export const App = () => {
           {showArrows && !identifyingAtom && [...new Set(snapshot.arrows.map(arrow => arrow.type))].map(type => (
             <span key={type} className={type === 'fishhook' ? 'legend-isotope' : 'legend-plus'}>{type === 'fishhook' ? '鱼钩 1e⁻' : '弯箭头 2e⁻'}</span>
           ))}
-        </div>
+        </div>}
         {!presenting && !challenge && !taskSession && !trackingEndpoints && observation && <div className="stage-guide">
           {nextStep && <button type="button" className="workspace-button stage-next-step" onClick={() => seek(nextStep.frame.t)}>
             下一步 · {nextStep.title}<ChevronRight size={15} aria-hidden="true" />
           </button>}
           {!trackingOpen && <p className="stage-cue"><Crosshair size={15} aria-hidden="true" />{observation.cue}</p>}
         </div>}
-        {(!nextStep || presenting || taskSession || challenge || trackingEndpoints) && <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>}
+        {!classroomViewControls && (!nextStep || presenting || taskSession || challenge || trackingEndpoints) && <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>}
         </>}
       </main>
 
