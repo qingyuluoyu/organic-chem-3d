@@ -1,16 +1,21 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import type { ThreeEvent } from '@react-three/fiber';
 import { InterpolatedBond } from '../../utils/interpolation';
 
 interface BondMeshProps {
   bond: InterpolatedBond;
   fromPos: [number, number, number];
   toPos: [number, number, number];
+  marked?: boolean;
+  onPick?: (event: ThreeEvent<MouseEvent>) => void;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+const MARKED_BOND = '#651ba3';
+const MARKED_SECONDARY_BOND = '#7e22ce';
 
-export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
+export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos, marked, onPick }) => {
   const { midpoint, quaternion, length, perpOffset } = useMemo(() => {
     const start = new THREE.Vector3(...fromPos);
     const end = new THREE.Vector3(...toPos);
@@ -40,6 +45,9 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
   }, [fromPos, toPos]);
 
   if (bond.opacity <= 0.02 || length < 0.05) return null;
+  const mainColor = marked ? MARKED_BOND : '#94a3b8';
+  const secondaryColor = marked ? MARKED_SECONDARY_BOND : '#cbd5e1';
+  const pickHandlers = { onClick: onPick, onPointerDown: onPick, onPointerUp: onPick };
 
   // 虚线键（过渡态半键或断裂/生成中的化学键）：渲染 7 段等距短圆柱
   if (bond.style === 'dashed') {
@@ -52,13 +60,13 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
     });
 
     return (
-      <group position={midpoint} quaternion={quaternion}>
+      <group position={midpoint} quaternion={quaternion} {...pickHandlers}>
         {items.map((y, idx) => (
           <mesh key={idx} position={[0, y, 0]}>
             <cylinderGeometry args={[0.055, 0.055, segLen, 14]} />
             <meshPhysicalMaterial
-              color="#38bdf8"
-              emissive="#0284c7"
+              color={marked ? MARKED_BOND : '#38bdf8'}
+              emissive={marked ? '#4c1d95' : '#0284c7'}
               emissiveIntensity={0.45}
               transparent
               opacity={bond.opacity * 0.9}
@@ -73,11 +81,11 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
   // 实线单键
   if (bond.order === 1 || bond.secondaryOpacity <= 0.03) {
     return (
-      <group position={midpoint} quaternion={quaternion}>
+      <group position={midpoint} quaternion={quaternion} {...pickHandlers}>
         <mesh>
           <cylinderGeometry args={[0.072, 0.072, length, 16]} />
           <meshStandardMaterial
-            color="#94a3b8"
+            color={mainColor}
             roughness={0.35}
             metalness={0.25}
             transparent={bond.opacity < 0.99}
@@ -92,7 +100,7 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
   if (bond.order === 2) {
     const shift = bond.secondaryOpacity * 0.095;
     return (
-      <group>
+      <group {...pickHandlers}>
         <group
           position={[
             midpoint.x - perpOffset.x * (shift / 0.11),
@@ -104,7 +112,7 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
           <mesh>
             <cylinderGeometry args={[0.062, 0.062, length, 16]} />
             <meshStandardMaterial
-              color="#94a3b8"
+              color={mainColor}
               roughness={0.35}
               metalness={0.25}
               transparent={bond.opacity < 0.99}
@@ -123,7 +131,7 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
           <mesh>
             <cylinderGeometry args={[0.055, 0.055, length, 16]} />
             <meshStandardMaterial
-              color="#cbd5e1"
+              color={secondaryColor}
               roughness={0.35}
               metalness={0.25}
               transparent
@@ -137,23 +145,23 @@ export const BondMesh: React.FC<BondMeshProps> = ({ bond, fromPos, toPos }) => {
 
   // 三键
   return (
-    <group>
+    <group {...pickHandlers}>
       <group position={midpoint} quaternion={quaternion}>
         <mesh>
           <cylinderGeometry args={[0.058, 0.058, length, 16]} />
-          <meshStandardMaterial color="#94a3b8" transparent opacity={bond.opacity} />
+          <meshStandardMaterial color={mainColor} transparent opacity={bond.opacity} />
         </mesh>
       </group>
       <group position={midpoint.clone().add(perpOffset)} quaternion={quaternion}>
         <mesh>
           <cylinderGeometry args={[0.048, 0.048, length, 16]} />
-          <meshStandardMaterial color="#cbd5e1" transparent opacity={bond.secondaryOpacity} />
+          <meshStandardMaterial color={secondaryColor} transparent opacity={bond.secondaryOpacity} />
         </mesh>
       </group>
       <group position={midpoint.clone().sub(perpOffset)} quaternion={quaternion}>
         <mesh>
           <cylinderGeometry args={[0.048, 0.048, length, 16]} />
-          <meshStandardMaterial color="#cbd5e1" transparent opacity={bond.secondaryOpacity} />
+          <meshStandardMaterial color={secondaryColor} transparent opacity={bond.secondaryOpacity} />
         </mesh>
       </group>
     </group>

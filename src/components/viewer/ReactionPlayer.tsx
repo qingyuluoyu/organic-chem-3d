@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Grid, TrackballControls } from '@react-three/drei';
 import type { TrackballControls as TrackballControlsImpl } from 'three-stdlib';
 import { AtomDef, Keyframe, ReactionData } from '../../types/reaction';
@@ -10,13 +10,22 @@ import { BondMesh } from './BondMesh';
 import { OrbitalMesh } from './OrbitalMesh';
 import { CurvedArrow3D } from './CurvedArrow3D';
 import { MeasurementOverlay } from './MeasurementOverlay';
-import { frameReaction, getReactionBounds } from './cameraFraming';
+import { frameReaction, getComparisonBounds, getReactionBounds } from './cameraFraming';
 
 const SCENE_BACKGROUND = '#edf3fa';
+const PICK_MOVE_TOLERANCE = 4;
 
 interface CameraRequest {
   action: 'fit' | 'reset' | 'horizontal';
   count: number;
+}
+
+interface PickGesture {
+  pointerId: number;
+  x: number;
+  y: number;
+  moved: boolean;
+  touchTarget?: THREE.Object3D;
 }
 
 export interface ReactionPlayerHandle {
@@ -33,6 +42,12 @@ interface ReactionPlayerProps {
   showArrows: boolean;
   showMeasurements: boolean;
   cameraRequest: CameraRequest;
+  onPickAtom?: (atomId: string) => void;
+  onPickBond?: (from: string, to: string) => void;
+  markedAtomId?: string;
+  markedEndpoints?: readonly [string, string];
+  markedBond?: readonly [string, string];
+  lockCamera?: boolean;
 }
 
 const CameraController: React.FC<{
@@ -41,18 +56,38 @@ const CameraController: React.FC<{
   bounds: THREE.Box3;
   defaultDist: number;
   targetY: number;
-}> = ({ request, pathId, bounds, defaultDist, targetY }) => {
+  lockCamera: boolean;
+}> = ({ request, pathId, bounds, defaultDist, targetY, lockCamera }) => {
   const controlsRef = useRef<TrackballControlsImpl>(null);
-  const last = useRef<{ pathId: string; count: number }>();
-  const { camera, size } = useThree();
+  const last = useRef<{
+    pathId: string;
+    count: number;
+    width: number;
+    height: number;
+    bounds: THREE.Box3;
+    defaultDist: number;
+    targetY: number;
+    lockCamera: boolean;
+  }>();
+  const { camera, size: { width, height } } = useThree();
+  const { action: requestedAction, count } = request;
 
   useEffect(() => {
     const controls = controlsRef.current;
-    if (!controls || !(camera instanceof THREE.PerspectiveCamera) || size.width <= 0 || size.height <= 0) return;
+    if (!controls || !(camera instanceof THREE.PerspectiveCamera) || width <= 0 || height <= 0) return;
 
-    const action = last.current?.pathId !== pathId ? 'reset'
-      : last.current.count !== request.count ? request.action : 'fit';
-    last.current = { pathId, count: request.count };
+    const previous = last.current;
+    last.current = { pathId, count, width, height, bounds, defaultDist, targetY, lockCamera };
+    const resized = previous && (previous.width !== width || previous.height !== height);
+    const requested = previous && previous.count !== count;
+    const pathChanged = previous?.pathId !== pathId;
+    if (previous && !requested && !resized && previous.lockCamera === lockCamera) {
+      if (lockCamera) return;
+      if (!pathChanged && previous.bounds === bounds && previous.defaultDist === defaultDist && previous.targetY === targetY) return;
+    }
+
+    const resetPath = !previous || (pathChanged && !lockCamera);
+    const action = requested ? requestedAction : (resetPath ? 'reset' : 'fit');
 
     if (action !== 'fit' || bounds.isEmpty()) {
       controls.target.set(0, targetY, 0);
@@ -61,13 +96,13 @@ const CameraController: React.FC<{
       camera.lookAt(controls.target);
     }
     if (!bounds.isEmpty()) {
-      const distance = frameReaction(camera, controls.target, bounds, size.width, size.height);
+      const distance = frameReaction(camera, controls.target, bounds, width, height);
       controls.maxDistance = Math.max(22, distance * 2);
       camera.far = Math.max(100, distance * 3);
       camera.updateProjectionMatrix();
     }
     controls.update();
-  }, [request, pathId, bounds, defaultDist, targetY, camera, size.width, size.height]);
+  }, [requestedAction, count, pathId, bounds, defaultDist, targetY, camera, width, height, lockCamera]);
 
   return (
     <TrackballControls
@@ -163,17 +198,65 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
   showArrows,
   showMeasurements,
   cameraRequest,
+  onPickAtom,
+  onPickBond,
+  markedAtomId,
+  markedEndpoints,
+  markedBond,
+  lockCamera = false,
 }, ref) => {
   const activeAtoms = atoms ?? reaction.atoms;
   const defaultDist = reaction.cameraDistance ?? 8.4;
   const targetY = reaction.cameraTargetY ?? 0.25;
   const bounds = useMemo(
-    () => getReactionBounds(keyframes, activeAtoms, showOrbitals, showArrows),
-    [keyframes, activeAtoms, showOrbitals, showArrows]
+    () => lockCamera && reaction.variants?.length
+      ? getComparisonBounds(reaction, showOrbitals, showArrows)
+      : getReactionBounds(keyframes, activeAtoms, showOrbitals, showArrows),
+    [keyframes, activeAtoms, reaction, lockCamera, showOrbitals, showArrows]
   );
 
   const gridGroupRef = useRef<THREE.Group>(null);
   const exportFnRef = useRef<((filename: string) => Promise<boolean>) | null>(null);
+  const pickGesture = useRef<PickGesture>();
+  const canPick = Boolean(onPickAtom || onPickBond);
+
+  function startPickGesture(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.isPrimary) {
+      pickGesture.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+    } else if (pickGesture.current) {
+      pickGesture.current.moved = true;
+    }
+  }
+
+  function trackPickGesture(event: React.PointerEvent<HTMLDivElement>) {
+    const gesture = pickGesture.current;
+    if (gesture?.pointerId !== event.pointerId) return;
+    if (Math.hypot(gesture.x - event.clientX, gesture.y - event.clientY) > PICK_MOVE_TOLERANCE) {
+      gesture.moved = true;
+    }
+  }
+
+  function pickMesh(event: ThreeEvent<MouseEvent>, select: () => void) {
+    const gesture = pickGesture.current;
+    if (!gesture || gesture.moved) return;
+
+    const native = event.nativeEvent;
+    if (native.type === 'click') {
+      if (gesture.touchTarget || event.delta > PICK_MOVE_TOLERANCE) return;
+    } else {
+      // TrackballControls cancels touchstart, so a tap never generates a native click.
+      if (!(native instanceof PointerEvent) || native.pointerType !== 'touch' || !native.isPrimary || native.pointerId !== gesture.pointerId) return;
+      if (native.type === 'pointerdown') {
+        gesture.touchTarget = event.eventObject;
+        event.stopPropagation();
+        return;
+      }
+      if (gesture.touchTarget !== event.eventObject) return;
+    }
+
+    event.stopPropagation();
+    select();
+  }
 
   useImperativeHandle(
     ref,
@@ -187,7 +270,12 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
   );
 
   return (
-    <div className="w-full h-full relative z-0 isolate touch-none">
+    <div
+      className="w-full h-full relative z-0 isolate touch-none"
+      onPointerDownCapture={canPick ? startPickGesture : undefined}
+      onPointerMoveCapture={canPick ? trackPickGesture : undefined}
+      onPointerUpCapture={canPick ? trackPickGesture : undefined}
+    >
       <Canvas
         className="touch-none"
         style={{ touchAction: 'none' }}
@@ -209,6 +297,7 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
           bounds={bounds}
           defaultDist={defaultDist}
           targetY={targetY}
+          lockCamera={lockCamera}
         />
 
         {/* 参考网格在透明截图中隐藏 */}
@@ -232,7 +321,16 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
           {activeAtoms.map((atom) => {
             const pos = snapshot.positions[atom.id];
             if (!pos) return null;
-            return <AtomMesh key={atom.id} atom={atom} position={pos} showMeasurements={showMeasurements} />;
+            return (
+              <AtomMesh
+                key={atom.id}
+                atom={atom}
+                position={pos}
+                showMeasurements={showMeasurements}
+                marked={atom.id === markedAtomId || markedEndpoints?.includes(atom.id)}
+                onPick={onPickAtom && (event => pickMesh(event, () => onPickAtom(atom.id)))}
+              />
+            );
           })}
         </group>
 
@@ -242,7 +340,20 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
             const p1 = snapshot.positions[bond.from];
             const p2 = snapshot.positions[bond.to];
             if (!p1 || !p2) return null;
-            return <BondMesh key={bond.key} bond={bond} fromPos={p1} toPos={p2} />;
+            const marked = markedBond && (
+              (bond.from === markedBond[0] && bond.to === markedBond[1]) ||
+              (bond.from === markedBond[1] && bond.to === markedBond[0])
+            );
+            return (
+              <BondMesh
+                key={bond.key}
+                bond={bond}
+                fromPos={p1}
+                toPos={p2}
+                marked={marked}
+                onPick={onPickBond && (event => pickMesh(event, () => onPickBond(bond.from, bond.to)))}
+              />
+            );
           })}
         </group>
 

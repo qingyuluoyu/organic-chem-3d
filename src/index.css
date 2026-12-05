@@ -347,6 +347,15 @@ button, input, select { font: inherit; }
 .stage-unit { display: flex; align-items: center; gap: 7px; color: #324c72; font-size: 12px; font-weight: 680; }
 .stage-icon { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #d1def1; border-radius: 8px; color: var(--accent-dark); background: #f8fbff; }
 .stage-button { min-height: 34px; background: #fbfdff; }
+.tracking-trigger-short { display: none; }
+@media (max-width: 540px) {
+  .tracking-trigger-label { display: none; }
+  .tracking-trigger-short { display: inline; }
+  .stage-unit { white-space: nowrap; }
+}
+@media (max-width: 365px) {
+  .stage-fit-button .stage-button-label { display: none; }
+}
 
 .variant-select {
   position: absolute;

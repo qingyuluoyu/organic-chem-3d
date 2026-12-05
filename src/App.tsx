@@ -21,6 +21,12 @@ import moleculeMark from './assets/molecule-mark.svg';
 import { getReactionChallenge, type ChallengeEvidence, type ChallengeId } from './data/reactionChallenges';
 import type { InquiryId } from './data/reactionInquiries';
 import type { TaskEvidence } from './utils/reactionTask';
+import type { ReactionData } from './types/reaction';
+import {
+  getSchematicEndpoints, projectTrackingMark, readTrackingFrame,
+  type TrackingPoint, type TrackingSelection, type TrackingTarget, type TrackingTaskSeed,
+} from './utils/reactionTracking';
+import type { TrackingPair, TrackingSide } from './components/tracking/TrackingWorkspace';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -33,6 +39,7 @@ const ReactionPlayer = lazy(() =>
 );
 const InquiryWorkspace = lazy(() => import('./components/inquiry/InquiryWorkspace'));
 const ReactionTaskWorkspace = lazy(() => import('./components/inquiry/ReactionTaskWorkspace'));
+const TrackingWorkspace = lazy(() => import('./components/tracking/TrackingWorkspace'));
 
 function readInquiry(): InquiryId | null {
   const id = new URLSearchParams(window.location.search).get('inquiry');
@@ -70,7 +77,9 @@ export const App = () => {
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(challenge));
   const [showLesson, setShowLesson] = useState(false);
   const [lessonPreviewOpen, setLessonPreviewOpen] = useState(false);
-  const [taskSession, setTaskSession] = useState<{ path: string; frame: number; progress: number } | null>(null);
+  const [taskSession, setTaskSession] = useState<{ path: string; frame: number; progress: number; seed?: TrackingTaskSeed } | null>(null);
+  const [tracking, setTracking] = useState<{ reaction: ReactionData; selection?: TrackingSelection; saved: TrackingPair } | null>(null);
+  const trackingTrigger = useRef<HTMLButtonElement>(null);
   const [lessonApi, setLessonApi] = useState<LessonApiConfig | null>(null);
   const [generatedLesson, setGeneratedLesson] = useState<GeneratedLesson | null>(null);
   const [presenting, setPresenting] = useState(false);
@@ -116,6 +125,18 @@ export const App = () => {
   const step = steps[stepIndex];
   const observation = step && snapshot.motionTeaching ? { ...step, ...snapshot.motionTeaching } : step;
   const nextStep = steps[stepIndex + 1];
+  const activeTracking = tracking?.reaction === reaction && !challenge && !presenting && !reactionRequest ? tracking : null;
+  const trackingEnabled = Boolean(activeTracking);
+  const trackingOpen = trackingEnabled && !taskSession;
+  const trackingEndpoints = trackingOpen && Boolean(reaction.schematic);
+  const trackingPathId = variant?.id ?? '';
+  const trackingPoint = useMemo<TrackingPoint>(() => ({ pathId: trackingPathId, frameIndex: step?.frameIndex ?? 0 }),
+    [trackingPathId, step?.frameIndex]);
+  const trackingFrame = useMemo(() => trackingEnabled ? readTrackingFrame(reaction, trackingPoint) : undefined,
+    [trackingEnabled, reaction, trackingPoint]);
+  const trackingSnapshot = trackingFrame && Math.abs(progress - trackingFrame.snapshot.t) < 1e-9
+    ? trackingFrame.snapshot : snapshot;
+  const trackingMark = projectTrackingMark(reaction, activeTracking?.selection, trackingPathId, trackingSnapshot);
   const presentationScene = presentationLesson?.scene;
   const presentationWaiting = presenting && Boolean(reactionRequest || (presentationScene && reaction.id !== presentationScene.reactionId));
   const recordingNotes = presenting && !presentationWaiting ? getRecordingNotes(reaction, variant, observation, presentationLesson) : undefined;
@@ -256,6 +277,7 @@ export const App = () => {
 
   function changeReaction(id: string) {
     setTaskSession(null);
+    setTracking(null);
     closeDirectory();
     clearChallenge();
     void selectReaction(id);
@@ -287,11 +309,51 @@ export const App = () => {
   }
 
   function openTask() {
+    beginTask();
+  }
+
+  function beginTask(seed?: TrackingTaskSeed) {
     if (reactionRequest || !step || steps.length < 2) return;
     clearChallenge();
     closeDirectory();
     setPlaying(false);
-    setTaskSession({ path: variant?.id ?? '', frame: step.frameIndex, progress });
+    setTaskSession({ path: trackingPathId, frame: step.frameIndex, progress, seed });
+  }
+
+  function openTracking() {
+    if (reactionRequest || frames.length === 0) return;
+    closeDirectory();
+    setPlaying(false);
+    const endpoints = getSchematicEndpoints(reaction);
+    if (endpoints) {
+      const endpoint = progress === 1 ? endpoints[1] : endpoints[0];
+      const frame = readTrackingFrame(reaction, endpoint);
+      if (frame) seek(frame.snapshot.t);
+    }
+    setTracking({ reaction, saved: endpoints ? { A: endpoints[0], B: endpoints[1] } : {} });
+  }
+
+  function closeTracking() {
+    setTracking(null);
+    requestAnimationFrame(() => trackingTrigger.current?.focus({ preventScroll: true }));
+  }
+
+  function chooseTrackingTarget(target: TrackingTarget | undefined) {
+    setPlaying(false);
+    setTracking(previous => previous && ({ ...previous, selection: target && { pathId: trackingPathId, target } }));
+  }
+
+  function captureTrackingPoint(side: TrackingSide) {
+    if (!trackingFrame) return;
+    seek(trackingFrame.snapshot.t);
+    setTracking(previous => previous && ({ ...previous, saved: { ...previous.saved, [side]: trackingPoint } }));
+  }
+
+  function viewTrackingPoint(point: TrackingPoint) {
+    const frame = readTrackingFrame(reaction, point);
+    if (!frame) return;
+    setVariantId(point.pathId);
+    seek(frame.snapshot.t);
   }
 
   function closeTask() {
@@ -299,7 +361,7 @@ export const App = () => {
     setVariantId(taskSession.path);
     seek(taskSession.progress);
     setTaskSession(null);
-    requestAnimationFrame(() => classroomTrigger.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (taskSession.seed ? trackingTrigger : classroomTrigger).current?.focus({ preventScroll: true }));
   }
 
   function viewTaskEvidence(evidence: TaskEvidence) {
@@ -419,8 +481,10 @@ export const App = () => {
         } else if (taskSession) {
           if (!(event.target instanceof HTMLSelectElement)) closeTask();
         } else if (directoryOpen) closeDirectory();
-        else if (inspectorOpen) closeInspector();
-      } else if (!hideScene && !taskSession && event.code === 'Space' && event.target === document.body) {
+        else if (trackingOpen) {
+          if (!(event.target instanceof HTMLSelectElement)) closeTracking();
+        } else if (inspectorOpen) closeInspector();
+      } else if (!hideScene && !taskSession && !trackingEndpoints && event.code === 'Space' && event.target === document.body) {
         event.preventDefault();
         togglePlay();
       }
@@ -458,8 +522,8 @@ export const App = () => {
 
   return (
     <div className="lab-shell" data-presentation={presenting} data-recording-notes={Boolean(recordingNotes)} data-inspector={inspectorOpen}
-      data-task={Boolean(taskSession)} data-lesson-editing={showLesson && inspectorOpen && !presenting && !taskSession} data-lesson-preview={lessonPreviewOpen}
-      data-lesson={(showLesson || Boolean(challenge)) && !presenting} data-challenge-pending={hideScene}>
+      data-task={Boolean(taskSession)} data-tracking={trackingOpen} data-lesson-editing={showLesson && inspectorOpen && !presenting && !taskSession && !trackingOpen} data-lesson-preview={lessonPreviewOpen}
+      data-lesson={(showLesson || Boolean(challenge)) && !presenting && !trackingOpen} data-challenge-pending={hideScene}>
       {!presenting && (
         <Sidebar
           selectedReactionId={reaction.id}
@@ -535,7 +599,8 @@ export const App = () => {
               aria-pressed={showLesson}
               aria-controls="reaction-inspector"
               onClick={() => {
-                if (showLesson) closeInspector();
+                if (trackingOpen) setTracking(null);
+                if (showLesson && !trackingOpen) closeInspector();
                 else {
                   clearChallenge();
                   setLessonPreviewOpen(false);
@@ -590,9 +655,16 @@ export const App = () => {
             <span className="stage-icon"><Atom size={16} /></span><span>{reaction.schematic ? '3D 键连示意' : '分子视图'}</span>
           </div>
           <div className="stage-tools">
+            {!presenting && !challenge && !taskSession && frames.length > 1 && <button
+              ref={trackingTrigger} type="button" className="workspace-button stage-button tracking-trigger"
+              aria-label={reaction.schematic ? '两端结构对照' : '选中并追踪'} aria-pressed={trackingOpen}
+              disabled={Boolean(reactionRequest)} onClick={trackingOpen ? closeTracking : openTracking}
+            ><Crosshair size={16} aria-hidden="true" /><span className="tracking-trigger-label">{reaction.schematic ? '两端对照' : '选中并追踪'}</span>
+              <span className="tracking-trigger-short">{reaction.schematic ? '对照' : '追踪'}</span>
+            </button>}
             <button
               type="button"
-              className="workspace-button stage-button"
+              className="workspace-button stage-button stage-fit-button"
               title="适应画布"
               aria-label="适应画布"
               onClick={() => setCameraRequest(previous => ({ action: 'fit', count: previous.count + 1 }))}
@@ -638,7 +710,13 @@ export const App = () => {
               pathId={variant?.id ?? reaction.id}
               keyframes={frames}
               atoms={displayAtoms}
-              snapshot={displaySnapshot}
+              snapshot={activeTracking ? trackingSnapshot : displaySnapshot}
+              markedAtomId={trackingMark.atomId}
+              markedEndpoints={trackingMark.missingBond}
+              markedBond={trackingMark.bond}
+              onPickAtom={trackingOpen && !reaction.schematic ? atomId => chooseTrackingTarget({ kind: 'atom', atomId }) : undefined}
+              onPickBond={trackingOpen && !reaction.schematic ? (from, to) => chooseTrackingTarget({ kind: 'bond', from, to }) : undefined}
+              lockCamera={Boolean(activeTracking && reaction.trackingCorrespondence)}
               showOrbitals={layers.orbitals}
               showArrows={showArrows}
               showMeasurements={showMeasurements}
@@ -658,24 +736,34 @@ export const App = () => {
             <span key={type} className={type === 'fishhook' ? 'legend-isotope' : 'legend-plus'}>{type === 'fishhook' ? '鱼钩 1e⁻' : '弯箭头 2e⁻'}</span>
           ))}
         </div>
-        {!presenting && !challenge && !taskSession && observation && <div className="stage-guide">
+        {!presenting && !challenge && !taskSession && !trackingEndpoints && observation && <div className="stage-guide">
           {nextStep && <button type="button" className="workspace-button stage-next-step" onClick={() => seek(nextStep.frame.t)}>
             下一步 · {nextStep.title}<ChevronRight size={15} aria-hidden="true" />
           </button>}
-          <p className="stage-cue"><Crosshair size={15} aria-hidden="true" />{observation.cue}</p>
+          {!trackingOpen && <p className="stage-cue"><Crosshair size={15} aria-hidden="true" />{observation.cue}</p>}
         </div>}
-        {(!nextStep || presenting || taskSession || challenge) && <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>}
+        {(!nextStep || presenting || taskSession || challenge || trackingEndpoints) && <p className="stage-hint"><Focus size={13} />拖动旋转 · 滚动或双指缩放</p>}
         </>}
       </main>
 
       {recordingNotes && <RecordingNotes notes={recordingNotes} step={observation} stepIndex={stepIndex}
         totalSteps={steps.length} isPlaying={playing} schematic={reaction.schematic} measurements={snapshot.measurements} />}
 
+      {trackingOpen && activeTracking && <SceneLoadBoundary fallback={<aside className="lab-inspector" data-open="true" aria-label="结构追踪">
+        <p role="alert">结构追踪载入失败。</p><button className="workspace-button" type="button" onClick={closeTracking}>返回反应</button>
+      </aside>}>
+        <Suspense fallback={<aside className="lab-inspector" data-open="true" role="status">正在打开结构追踪…</aside>}>
+          <TrackingWorkspace reaction={reaction} atoms={atoms} snapshot={trackingSnapshot} current={trackingPoint}
+            selection={activeTracking.selection} saved={activeTracking.saved} onPick={chooseTrackingTarget}
+            onCapture={captureTrackingPoint} onView={viewTrackingPoint} onTask={beginTask} onClose={closeTracking} />
+        </Suspense>
+      </SceneLoadBoundary>}
+
       {taskSession && <SceneLoadBoundary fallback={<aside className="lab-inspector reaction-task" data-open="true" aria-label="当前反应出题">
         <p role="alert">出题界面载入失败。</p><button className="workspace-button" type="button" onClick={closeTask}>返回反应</button>
       </aside>}>
         <Suspense fallback={<aside className="lab-inspector reaction-task" data-open="true" role="status">正在打开出题界面…</aside>}>
-          <ReactionTaskWorkspace reaction={reaction} currentPath={taskSession.path} currentFrame={taskSession.frame} onEvidence={viewTaskEvidence} onClose={closeTask} />
+          <ReactionTaskWorkspace reaction={reaction} currentPath={taskSession.path} currentFrame={taskSession.frame} seed={taskSession.seed} onEvidence={viewTaskEvidence} onClose={closeTask} />
         </Suspense>
       </SceneLoadBoundary>}
 
@@ -692,7 +780,7 @@ export const App = () => {
             seek(t);
           }}
           isOpen={inspectorOpen}
-          hidden={presenting || Boolean(taskSession)}
+          hidden={presenting || Boolean(taskSession) || trackingOpen}
           onClose={closeInspector}
           onToggleLessonPreview={() => setLessonPreviewOpen(value => !value)}
           lessonPreviewOpen={lessonPreviewOpen}
@@ -717,7 +805,7 @@ export const App = () => {
           }}
       />
 
-      {!hideScene && !presentationWaiting && !taskSession && <BottomControls
+      {!hideScene && !presentationWaiting && !taskSession && !trackingEndpoints && <BottomControls
         isPlaying={playing}
         speed={speed}
         progress={progress}

@@ -100,6 +100,7 @@ export const ch5AlkyneReduction: ReactionData = {
   equationNote: '2-丁炔 ──▶ 顺-2-丁烯（催化顺式加氢） 或 反-2-丁烯（液氨钠反式还原）',
   mechanismType: '自由基反应',
   atoms: LINDLAR_ATOMS,
+  trackingCorrespondence: { sharedAtomIds: ['C1', 'C2', 'C3', 'C4'], alignmentAtomIds: ['C2', 'C3', 'C1'] },
   variants: [
     {
       id: 'lindlar-syn',

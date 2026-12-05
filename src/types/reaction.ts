@@ -129,6 +129,10 @@ export interface ReactionData {
   equationNote?: string;   // 如 "溴甲烷 + 氢氧根 ──▶ 甲醇（构型翻转） + 溴负离子"
   mechanismType: MechanismType;
   atoms: AtomDef[];
+  trackingCorrespondence?: {
+    sharedAtomIds: readonly string[];
+    alignmentAtomIds: readonly [string, string, string];
+  };
   schematic?: boolean;           // 依据两端结构生成的教学示意
   cameraDistance?: number;        // 可选：针对大分子体系自定义默认相机距离
   cameraTargetY?: number;         // 可选：自定义默认相机注视中心高度 Y

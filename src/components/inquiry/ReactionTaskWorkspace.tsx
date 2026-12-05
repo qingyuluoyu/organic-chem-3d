@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Crosshair, X } from 'lucide-react';
 import type { ReactionData } from '../../types/reaction';
 import { getTaskPaths, resolveReactionTask, type ReactionTaskDraft, type TaskChoice, type TaskEvidence, type TaskKind } from '../../utils/reactionTask';
+import type { TrackingTaskSeed } from '../../utils/reactionTracking';
 import './reaction-task.css';
 
 const CHOICES = ['A', 'B'] as const;
 
-export default function ReactionTaskWorkspace({ reaction, currentPath, currentFrame, onEvidence, onClose }: {
+export default function ReactionTaskWorkspace({ reaction, currentPath, currentFrame, seed, onEvidence, onClose }: {
   reaction: ReactionData;
   currentPath: string;
   currentFrame: number;
+  seed?: TrackingTaskSeed;
   onEvidence: (evidence: TaskEvidence) => void;
   onClose: () => void;
 }) {
@@ -22,6 +24,7 @@ export default function ReactionTaskWorkspace({ reaction, currentPath, currentFr
       kind: 'observation', question: '', correct: 'A',
       a: { pathId: base.id, frameIndex: first.frameIndex }, b: { pathId: base.id, frameIndex: alternate.frameIndex },
       transferQuestion: '', transferAnswer: '',
+      ...seed,
     };
   });
   const [student, setStudent] = useState(false);

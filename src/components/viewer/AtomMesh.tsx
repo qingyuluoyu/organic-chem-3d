@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { AtomDef } from '../../types/reaction';
 import { ELEMENT_VISUALS } from '../../utils/elements';
@@ -9,12 +9,14 @@ interface AtomMeshProps {
   atom: AtomDef;
   position: [number, number, number];
   showMeasurements: boolean;
+  marked?: boolean;
+  onPick?: (event: ThreeEvent<MouseEvent>) => void;
 }
 
 const HALO_AMBER = '#f59e0b';
 const HALO_GLOW = '#fde68a';
 
-export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position, showMeasurements }) => {
+export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position, showMeasurements, marked, onPick }) => {
   const visual = ELEMENT_VISUALS[atom.element];
   const radius = atom.radius ?? visual.radius;
   const isHighlighted = Boolean(atom.highlightColor || atom.showHalo);
@@ -23,9 +25,11 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position, showMeasurem
 
   const haloGroupRef = useRef<THREE.Group>(null);
   const outerShellRef = useRef<THREE.Mesh>(null);
+  const selectionRingRef = useRef<THREE.Group>(null);
 
   // 让 3D 实体同位素发光圆环始终正对摄像机并带有柔和呼吸感，兼顾任意旋转角度与 PPT 透明 PNG 截图
   useFrame(({ camera, clock }) => {
+    selectionRingRef.current?.quaternion.copy(camera.quaternion);
     if (!atom.showHalo && !atom.highlightColor) return;
     if (haloGroupRef.current) {
       haloGroupRef.current.quaternion.copy(camera.quaternion);
@@ -40,11 +44,12 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position, showMeasurem
 
   const plainHydrogenLabel = atom.element === 'H' && /^H(?:[ₐ]|_[bc])?$/.test(atom.label ?? '');
   const hasTextBadge = Boolean(atom.isotopeTag || (atom.label && (!plainHydrogenLabel || showMeasurements)));
+  const selectionRadius = isHighlighted ? radius * 1.72 + 0.10 : radius * 1.30;
 
   return (
     <group position={position}>
       {/* 原子核心球体 */}
-      <mesh castShadow receiveShadow>
+      <mesh castShadow receiveShadow onClick={onPick} onPointerDown={onPick} onPointerUp={onPick}>
         <sphereGeometry args={[radius, 32, 32]} />
         <meshPhysicalMaterial
           color={color}
@@ -93,6 +98,19 @@ export const AtomMesh: React.FC<AtomMeshProps> = ({ atom, position, showMeasurem
             </mesh>
           </group>
         </>
+      )}
+
+      {marked && (
+        <group ref={selectionRingRef}>
+          <mesh renderOrder={6}>
+            <ringGeometry args={[selectionRadius - 0.026, selectionRadius + 0.045, 64]} />
+            <meshBasicMaterial color="#4c1d95" toneMapped={false} depthWrite={false} />
+          </mesh>
+          <mesh position={[0, 0, 0.002]} renderOrder={7}>
+            <ringGeometry args={[selectionRadius - 0.003, selectionRadius + 0.023, 64]} />
+            <meshBasicMaterial color="#f5d0fe" toneMapped={false} depthWrite={false} />
+          </mesh>
+        </group>
       )}
 
       {/* 悬浮原子/同位素标签：严格收拢于 zIndexRange={[8, 0]} 内，严防穿透移动端抽屉 */}

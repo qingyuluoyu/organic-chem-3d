@@ -1,5 +1,5 @@
 import { Box3, PerspectiveCamera, Vector3 } from 'three';
-import { AtomDef, Keyframe } from '../../types/reaction';
+import type { AtomDef, Keyframe, ReactionData } from '../../types/reaction';
 import { ELEMENT_VISUALS } from '../../utils/elements';
 import { resolveAnchorPoint } from '../../utils/interpolation';
 
@@ -44,6 +44,14 @@ export function getReactionBounds(
       bounds.expandByPoint(point.clone().sub(radius));
       bounds.expandByPoint(point.clone().add(radius));
     }
+  }
+  return bounds;
+}
+
+export function getComparisonBounds(reaction: ReactionData, orbitals: boolean, arrows: boolean): Box3 {
+  const bounds = new Box3();
+  for (const variant of reaction.variants ?? []) {
+    bounds.union(getReactionBounds(variant.keyframes, variant.atoms ?? reaction.atoms, orbitals, arrows));
   }
   return bounds;
 }
