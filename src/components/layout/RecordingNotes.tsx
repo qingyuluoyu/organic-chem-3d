@@ -4,7 +4,7 @@ import type { getRecordingNotes } from '../../utils/recordingNotes';
 import type { TeachingStep } from '../../utils/teachingSteps';
 import type { ComputedMeasurement } from '../../utils/interpolation';
 
-export function RecordingNotes({ notes, step, stepIndex, totalSteps, isPlaying, schematic, measurements }: {
+export function RecordingNotes({ notes, step, stepIndex, totalSteps, isPlaying, schematic, measurements, savedView }: {
   notes: ReturnType<typeof getRecordingNotes>;
   step?: TeachingStep;
   stepIndex: number;
@@ -12,6 +12,7 @@ export function RecordingNotes({ notes, step, stepIndex, totalSteps, isPlaying, 
   isPlaying: boolean;
   schematic?: boolean;
   measurements: ComputedMeasurement[];
+  savedView?: { side: 'A' | 'B'; title: string; cue: string };
 }) {
   const activity = notes.activity;
   return (
@@ -20,13 +21,13 @@ export function RecordingNotes({ notes, step, stepIndex, totalSteps, isPlaying, 
         <ChemicalEquation equation={notes.equation} />
         {notes.condition && <p className="recording-condition">{notes.condition}</p>}
       </section>
-      {step && <section className="recording-observation" aria-live={isPlaying ? 'off' : 'polite'} aria-atomic="true">
+      {(step || savedView) && <section className="recording-observation" aria-live={isPlaying ? 'off' : 'polite'} aria-atomic="true">
         <div className="recording-step-label">
           <span><Crosshair size={16} aria-hidden="true" />观察提示</span>
-          <span>第 {stepIndex + 1} / {totalSteps} 步</span>
+          <span>{savedView ? savedView.side + ' 画面' : '第 ' + (stepIndex + 1) + ' / ' + totalSteps + ' 步'}</span>
         </div>
-        <h2>{step.title}</h2>
-        <p>{notes.cue}</p>
+        <h2>{savedView?.title ?? step?.title}</h2>
+        <p>{savedView?.cue ?? notes.cue}</p>
       </section>}
       {measurements.length > 0 && <dl className="recording-measurements" aria-label="当前测量">
         {measurements.map(({ key, label, valueText }) => (

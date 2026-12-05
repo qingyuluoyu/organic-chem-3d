@@ -46,6 +46,10 @@
 .tracking-slot > div { display: flex; align-items: center; gap: 6px; font-size: 12px; overflow-wrap: anywhere; }
 .tracking-slot-letter { flex: 0 0 22px; border-radius: 5px; background: #e5efff; color: #234894; text-align: center; font-weight: 740; line-height: 22px; }
 .tracking-slot > .workspace-button { justify-content: center; font-size: 12px; min-height: 33px; }
+.tracking-slot[data-active="true"] { background: #eef4ff; border-color: #a7bff2; }
+.tracking-current { font-size: 14px; font-weight: 720; color: var(--accent-dark); }
+.tracking-file-actions { display: flex; flex-wrap: wrap; gap: 7px; border-top: 1px solid var(--line); padding-top: 10px; }
+.tracking-file-actions .workspace-button { font-size: 12px; }
 .tracking-comparison { display: grid; gap: 7px; }
 .tracking-comparison h3 { font-size: 14px; font-weight: 720; }
 .tracking-comparison-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

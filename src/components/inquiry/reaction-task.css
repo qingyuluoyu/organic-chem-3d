@@ -5,7 +5,7 @@
 .reaction-task-context { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .reaction-task-body label { display: grid; gap: 4px; min-width: 0; color: var(--accent-dark); font-size: 13px; font-weight: 650; }
 .reaction-task-body label > span { color: var(--text); font-weight: 500; }
-.reaction-task-body :is(select, textarea, input:not([type="radio"])) {
+.reaction-task-body :is(select, textarea, input:not([type="radio"], [type="checkbox"])) {
   width: 100%; min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid var(--line);
   border-radius: 7px; background: var(--white); color: var(--text); font: inherit; font-weight: 500;
 }
@@ -14,11 +14,15 @@
 .reaction-task-targets fieldset { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 7px; border: 1px solid var(--line); border-radius: 8px; }
 .reaction-task-body legend { padding-inline: 4px; color: var(--accent-dark); font-size: 13px; font-weight: 720; }
 .reaction-task-targets fieldset:last-child { background: #eef8f5; border-color: #cbe8e1; }
+.reaction-task-capture-title { color: var(--text); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .reaction-task-scenes { display: flex; flex-wrap: wrap; gap: 6px; }
 .reaction-task-body button[aria-pressed="true"] { background: var(--accent-soft); border-color: #b8ccf0; color: var(--accent-dark); }
 .reaction-task-answer { display: flex; gap: 14px; padding: 4px 0; }
-.reaction-task-answer label { align-items: center; display: flex; gap: 6px; }
-.reaction-task-answer input { accent-color: var(--accent); }
+.reaction-task-answer label, .reaction-task-body .reaction-task-mark-setting { align-items: center; display: flex; gap: 6px; }
+.reaction-task-answer input, .reaction-task-mark-setting input { accent-color: var(--accent); flex: 0 0 auto; }
+.reaction-task-instruction { padding: 9px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; line-height: 1.5; }
+.reaction-task-pick-status { color: var(--accent-dark); font-weight: 650; }
+.reaction-task-pick-status:not(:empty) { margin-top: 4px; }
 .reaction-task-primary { background: var(--accent); color: var(--white); border-color: var(--accent); }
 .reaction-task-primary:hover:not(:disabled) { background: var(--accent-dark); color: var(--white); }
 .reaction-task-feedback, .reaction-task-invalid { padding: 8px; border-radius: 7px; background: var(--gold-soft); color: var(--gold-dark); font-size: 13px; }
@@ -29,6 +33,6 @@
 .reaction-task-transfer > label { margin-top: 4px; }
 
 @media (pointer: coarse) {
-  .reaction-task-body :is(select, textarea, input:not([type="radio"])), .reaction-task-body button,
-  .reaction-task-answer label { min-height: 44px; }
+  .reaction-task-body :is(select, textarea, input:not([type="radio"], [type="checkbox"])), .reaction-task-body button,
+  .reaction-task-answer label, .reaction-task-mark-setting { min-height: 44px; }
 }

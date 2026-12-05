@@ -1,6 +1,8 @@
+import { REACTION_IDS } from '../data/reactions';
 import type { AtomDef, ReactionData } from '../types/reaction';
+import type { CameraPose } from '../types/reactionCamera';
 import { interpolateReactionFrame, type FrameSnapshot } from './interpolation';
-import { getTaskPaths, type TaskKind } from './reactionTask';
+import { getTaskPaths, type TaskEvidence, type TaskKind } from './reactionTask';
 
 export interface TrackingPoint {
   pathId: string;
@@ -22,14 +24,41 @@ export interface TrackingFrame extends TrackingPoint {
   snapshot: FrameSnapshot;
 }
 
+export interface TrackingView {
+  pathId: string;
+  t: number;
+  selection?: TrackingSelection;
+  camera?: CameraPose;
+  layers: { orbitals: boolean; arrows: boolean; measurements: boolean };
+}
+
+export interface ResolvedTrackingView {
+  pathId: string;
+  t: number;
+  title: string;
+  atoms: readonly AtomDef[];
+  snapshot: FrameSnapshot;
+  authored: boolean;
+}
+
 export interface TrackingTaskSeed {
   a: TrackingPoint;
   b: TrackingPoint;
   kind: TaskKind;
 }
 
+export interface CapturedTaskSeed {
+  a: TrackingView;
+  b: TrackingView;
+  kind: TaskKind;
+}
+
 export function sameTrackingPoint(a: TrackingPoint | undefined, b: TrackingPoint) {
   return a?.pathId === b.pathId && a.frameIndex === b.frameIndex;
+}
+
+export function sameTrackingView(a: TrackingView | undefined, b: TrackingView) {
+  return a?.pathId === b.pathId && a.t === b.t;
 }
 
 export function getSchematicEndpoints(reaction: ReactionData): [TrackingPoint, TrackingPoint] | undefined {
@@ -39,16 +68,16 @@ export function getSchematicEndpoints(reaction: ReactionData): [TrackingPoint, T
 
 export function readTrackingFrame(reaction: ReactionData, point: TrackingPoint): TrackingFrame | undefined {
   if (reaction.schematic && !getSchematicEndpoints(reaction)?.some(endpoint => sameTrackingPoint(endpoint, point))) return;
-  const variant = reaction.variants?.find(item => item.id === point.pathId);
-  const frames = reaction.variants?.length ? variant?.keyframes : point.pathId === '' ? reaction.keyframes : undefined;
+  const path = getTrackingPath(reaction, point.pathId);
+  const frames = path?.keyframes;
   const frame = frames?.[point.frameIndex];
-  if (!frames || !frame) return;
+  if (!path || !frames || !frame) return;
 
   const snapshot = interpolateReactionFrame(frames, frame.t);
   return {
     ...point,
     title: frame.teaching?.title ?? frame.stageName,
-    atoms: variant?.atoms ?? reaction.atoms,
+    atoms: path.atoms,
     snapshot: {
       ...snapshot,
       positions: frame.positions,
@@ -59,6 +88,57 @@ export function readTrackingFrame(reaction: ReactionData, point: TrackingPoint):
         dashFactor: bond.style === 'dashed' ? 1 : 0,
       })),
     },
+  };
+}
+
+export function getTrackingPath(reaction: ReactionData, pathId: string) {
+  if (reaction.variants?.length) {
+    const variant = reaction.variants.find(item => item.id === pathId);
+    if (variant) return { keyframes: variant.keyframes, atoms: variant.atoms ?? reaction.atoms, condition: variant.conditionLabel };
+  } else if (pathId === '' && reaction.keyframes) {
+    return { keyframes: reaction.keyframes, atoms: reaction.atoms };
+  }
+}
+
+function resolveTrackingTime(reaction: ReactionData, { pathId, t }: TrackingView) {
+  if (!Number.isFinite(t) || t < 0 || t > 1) return;
+  const path = getTrackingPath(reaction, pathId);
+  if (!path?.keyframes.length) return;
+  const frameIndex = path.keyframes.findIndex(frame => frame.t === t);
+  if (reaction.schematic && !getSchematicEndpoints(reaction)?.some(endpoint => sameTrackingPoint(endpoint, { pathId, frameIndex }))) return;
+  return { path, frameIndex };
+}
+
+function interpolatedTitle(t: number) {
+  return `模型插值画面 · ${Math.round(t * 100)}% 进度`;
+}
+
+export function readTrackingView(reaction: ReactionData, view: TrackingView): ResolvedTrackingView | undefined {
+  const resolved = resolveTrackingTime(reaction, view);
+  if (!resolved) return;
+  const { path, frameIndex } = resolved;
+  const { pathId, t } = view;
+  const exact = frameIndex >= 0 && readTrackingFrame(reaction, { pathId, frameIndex });
+  if (exact) return { pathId, t, title: exact.title, atoms: exact.atoms, snapshot: exact.snapshot, authored: true };
+  return {
+    pathId, t, title: interpolatedTitle(t), atoms: path.atoms,
+    snapshot: interpolateReactionFrame(path.keyframes, t), authored: false,
+  };
+}
+
+export function getTrackingViewEvidence(reaction: ReactionData, view: TrackingView): TaskEvidence | undefined {
+  if (reaction.schematic) return;
+  const resolved = resolveTrackingTime(reaction, view);
+  if (!resolved) return;
+  const { path, frameIndex } = resolved;
+  const frame = path.keyframes[frameIndex];
+  const { pathId, t } = view;
+  return {
+    pathId,
+    t,
+    condition: path.condition,
+    title: frame?.teaching?.title ?? frame?.stageName ?? interpolatedTitle(t),
+    cue: frame?.teaching?.cue ?? frame?.description ?? '观察保存时模型中可见的原子位置和化学键。',
   };
 }
 
@@ -81,10 +161,19 @@ export function projectTrackingMark(
   return bond ? { bond: [from, to] } : { missingBond: [from, to] };
 }
 
-export function trackingAlignment(reaction: ReactionData, a: TrackingFrame, b: TrackingFrame) {
+type TrackingStructure = Pick<TrackingFrame, 'pathId' | 'snapshot'>;
+
+export function trackingAlignment(reaction: ReactionData, a: TrackingStructure, b: TrackingStructure) {
   if (reaction.schematic || a.pathId === b.pathId) return;
   const ids = reaction.trackingCorrespondence?.alignmentAtomIds;
   if (ids?.every(id => a.snapshot.positions[id] && b.snapshot.positions[id])) return ids;
+}
+
+export function getCapturedTaskSeed(reaction: ReactionData, a: TrackingView, b: TrackingView): CapturedTaskSeed | undefined {
+  if (reaction.schematic || !REACTION_IDS.includes(reaction.id) || sameTrackingView(a, b)) return;
+  if (resolveTrackingTime(reaction, a) && resolveTrackingTime(reaction, b)) {
+    return { a, b, kind: a.pathId === b.pathId ? 'observation' : 'comparison' };
+  }
 }
 
 export function getTrackingTaskSeed(reaction: ReactionData, a: TrackingPoint, b: TrackingPoint): TrackingTaskSeed | undefined {

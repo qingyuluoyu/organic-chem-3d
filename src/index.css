@@ -616,6 +616,9 @@ button, input, select { font: inherit; }
 .lab-shell[data-presentation="true"] .lab-stage { border: 1px solid var(--line); border-radius: var(--radius); }
 .lab-shell[data-presentation="true"] .reaction-heading h1 { font-size: clamp(18px, 2vw, 34px); }
 .lab-shell[data-presentation="true"] .reaction-heading > p { color: var(--accent-dark); }
+.projection-switch { display: flex; align-items: center; gap: 5px; }
+.projection-switch .workspace-button { min-width: 38px; justify-content: center; font-weight: 750; }
+.projection-switch .workspace-button[aria-pressed="true"] { background: #2855c7; border-color: #2855c7; color: #fff; }
 .lab-shell[data-presentation="true"] .stage-unit { font-size: 14px; }
 .lab-shell[data-presentation="true"] .variant-select select { font-size: 14px; }
 

@@ -8,7 +8,7 @@ import { RecordingNotes } from './components/layout/RecordingNotes';
 import { RightPanel } from './components/layout/RightPanel';
 import { Sidebar, SidebarViewMode } from './components/layout/Sidebar';
 import { SceneLoadBoundary, SceneLoading } from './components/viewer/SceneLoadBoundary';
-import type { ReactionPlayerHandle } from './components/viewer/ReactionPlayer';
+import type { CameraRequest, ReactionPlayerHandle } from './components/viewer/ReactionPlayer';
 import { BASIC_CURATED_IDS } from './data/catalog';
 import { DEFAULT_REACTION, loadReaction, REACTION_IDS } from './data/reactions';
 import { ELEMENT_VISUALS } from './utils/elements';
@@ -23,10 +23,14 @@ import type { InquiryId } from './data/reactionInquiries';
 import type { TaskEvidence } from './utils/reactionTask';
 import type { ReactionData } from './types/reaction';
 import {
-  getSchematicEndpoints, projectTrackingMark, readTrackingFrame,
-  type TrackingPoint, type TrackingSelection, type TrackingTarget, type TrackingTaskSeed,
+  getSchematicEndpoints, getTrackingViewEvidence, projectTrackingMark, readTrackingFrame, readTrackingView, sameTrackingView,
+  type CapturedTaskSeed, type TrackingPoint, type TrackingTarget, type TrackingView,
 } from './utils/reactionTracking';
-import type { TrackingPair, TrackingSide } from './components/tracking/TrackingWorkspace';
+import {
+  MAX_TRACKING_FILE_BYTES, parseTrackingFile, serializeTrackingFile, validateTrackingFile, type SavedTrackingTask,
+} from './utils/trackingFile';
+import type { CompleteTrackingPair, TrackingPair, TrackingSide } from './components/tracking/TrackingWorkspace';
+import type { TaskViewOptions } from './components/inquiry/ReactionTaskWorkspace';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -58,13 +62,14 @@ export const App = () => {
   const [reaction, setReaction] = useState(DEFAULT_REACTION);
   const [reactionRequest, setReactionRequest] = useState<{ id: string; status: 'loading' | 'error' } | null>(null);
   const selectionVersion = useRef(0);
+  const trackingImportVersion = useRef(0);
   const [variantId, setVariantId] = useState('');
   const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('chapter');
   const [progress, setProgress] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const [layers, setLayers] = useState({ orbitals: false, arrows: true, measurements: false });
-  const [cameraRequest, setCameraRequest] = useState({ action: 'reset' as 'fit' | 'reset' | 'horizontal', count: 0 });
+  const [cameraRequest, setCameraRequest] = useState<CameraRequest>({ action: 'reset', count: 0 });
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [inquiry, setInquiry] = useState(readInquiry);
   const [inquiryRecording, setInquiryRecording] = useState(readInquiryRecording);
@@ -77,8 +82,13 @@ export const App = () => {
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(challenge));
   const [showLesson, setShowLesson] = useState(false);
   const [lessonPreviewOpen, setLessonPreviewOpen] = useState(false);
-  const [taskSession, setTaskSession] = useState<{ path: string; frame: number; progress: number; seed?: TrackingTaskSeed } | null>(null);
-  const [tracking, setTracking] = useState<{ reaction: ReactionData; selection?: TrackingSelection; saved: TrackingPair } | null>(null);
+  const [taskSession, setTaskSession] = useState<{ frame: number; origin: TrackingView; seed?: CapturedTaskSeed } | null>(null);
+  const [taskDisplay, setTaskDisplay] = useState<TaskViewOptions>();
+  const [pickedAtomId, setPickedAtomId] = useState<string>();
+  const [tracking, setTracking] = useState<{
+    reaction: ReactionData; selection?: TrackingView['selection']; saved: TrackingPair; activeSide?: TrackingSide; task?: SavedTrackingTask; taskNeedsReview?: boolean;
+  } | null>(null);
+  const [trackingProjection, setTrackingProjection] = useState<{ views: CompleteTrackingPair; side: TrackingSide; origin: TrackingView } | null>(null);
   const trackingTrigger = useRef<HTMLButtonElement>(null);
   const [lessonApi, setLessonApi] = useState<LessonApiConfig | null>(null);
   const [generatedLesson, setGeneratedLesson] = useState<GeneratedLesson | null>(null);
@@ -125,18 +135,40 @@ export const App = () => {
   const step = steps[stepIndex];
   const observation = step && snapshot.motionTeaching ? { ...step, ...snapshot.motionTeaching } : step;
   const nextStep = steps[stepIndex + 1];
-  const activeTracking = tracking?.reaction === reaction && !challenge && !presenting && !reactionRequest ? tracking : null;
+  const activeTracking = tracking?.reaction === reaction && !challenge && !reactionRequest ? tracking : null;
   const trackingEnabled = Boolean(activeTracking);
-  const trackingOpen = trackingEnabled && !taskSession;
+  const trackingOpen = trackingEnabled && !taskSession && !presenting;
+  const projectionView = trackingProjection?.views[trackingProjection.side];
+  const projectedEvidence = useMemo(() => projectionView && getTrackingViewEvidence(reaction, projectionView), [projectionView, reaction]);
   const trackingEndpoints = trackingOpen && Boolean(reaction.schematic);
   const trackingPathId = variant?.id ?? '';
   const trackingPoint = useMemo<TrackingPoint>(() => ({ pathId: trackingPathId, frameIndex: step?.frameIndex ?? 0 }),
     [trackingPathId, step?.frameIndex]);
   const trackingFrame = useMemo(() => trackingEnabled ? readTrackingFrame(reaction, trackingPoint) : undefined,
     [trackingEnabled, reaction, trackingPoint]);
-  const trackingSnapshot = trackingFrame && Math.abs(progress - trackingFrame.snapshot.t) < 1e-9
-    ? trackingFrame.snapshot : snapshot;
-  const trackingMark = projectTrackingMark(reaction, activeTracking?.selection, trackingPathId, trackingSnapshot);
+  const liveTrackingView: TrackingView = { pathId: trackingPathId, t: progress, selection: activeTracking?.selection, layers };
+  const activeSide = activeTracking?.activeSide;
+  const displayedSide = activeSide && sameTrackingView(activeTracking?.saved[activeSide], liveTrackingView) ? activeSide : undefined;
+  const displayedCapture = taskDisplay?.view ?? projectionView ?? (displayedSide ? activeTracking?.saved[displayedSide] : undefined);
+  const capturedSnapshot = useMemo(() => displayedCapture && readTrackingView(reaction, displayedCapture)?.snapshot,
+    [displayedCapture, reaction]);
+  const trackingSnapshot = capturedSnapshot ?? (trackingFrame && progress === trackingFrame.snapshot.t
+    ? trackingFrame.snapshot : snapshot);
+  const hiddenTeachingMark = taskDisplay?.revealMark === false;
+  const displayedSelection = taskDisplay
+    ? taskDisplay.revealMark ? taskDisplay.view.selection : undefined
+    : projectionView ? projectionView.selection : activeTracking?.selection;
+  const trackingMark = projectTrackingMark(reaction, displayedSelection, trackingPathId, trackingSnapshot);
+  const identifyingAtom = Boolean(taskDisplay?.pickAtom && hiddenTeachingMark);
+  const renderedAtoms = useMemo(() => hiddenTeachingMark ? displayAtoms.map(atom => ({
+    ...atom,
+    label: identifyingAtom || atom.isotopeTag ? undefined : atom.label,
+    radius: identifyingAtom ? undefined : atom.radius,
+    color: undefined,
+    isotopeTag: undefined,
+    highlightColor: undefined,
+    showHalo: false,
+  })) : displayAtoms, [displayAtoms, hiddenTeachingMark, identifyingAtom]);
   const presentationScene = presentationLesson?.scene;
   const presentationWaiting = presenting && Boolean(reactionRequest || (presentationScene && reaction.id !== presentationScene.reactionId));
   const recordingNotes = presenting && !presentationWaiting ? getRecordingNotes(reaction, variant, observation, presentationLesson) : undefined;
@@ -162,6 +194,7 @@ export const App = () => {
       const selected = await loadReaction(id);
       if (version !== selectionVersion.current) return;
       setReaction(selected);
+      setCameraRequest(previous => ({ action: 'reset', count: previous.count + 1 }));
       setVariantId(path);
       seek(t);
       setReactionRequest(null);
@@ -178,6 +211,7 @@ export const App = () => {
     }
     ++selectionVersion.current;
     setReactionRequest(null);
+    if (reaction !== scene.reaction) setCameraRequest(previous => ({ action: 'reset', count: previous.count + 1 }));
     setReaction(scene.reaction);
     setVariantId('');
     seek(t);
@@ -197,10 +231,12 @@ export const App = () => {
       const id = readInquiry();
       const recording = readInquiryRecording();
       const nextChallenge = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
+      if (id || nextChallenge?.id !== challenge?.id) ++trackingImportVersion.current;
       if (taskSession && (id || nextChallenge?.id !== challenge?.id)) {
-        setVariantId(taskSession.path);
-        seek(taskSession.progress);
+        applyTrackingView(taskSession.origin);
         setTaskSession(null);
+        setTaskDisplay(undefined);
+        setPickedAtomId(undefined);
       }
       if (id) setPlaying(false);
       setInquiry(id);
@@ -233,6 +269,7 @@ export const App = () => {
   }, [challenge, inquiry]);
 
   function openInquiry(id: InquiryId) {
+    ++trackingImportVersion.current;
     setPlaying(false);
     const url = new URL(window.location.href);
     url.searchParams.set('inquiry', id);
@@ -277,6 +314,8 @@ export const App = () => {
 
   function changeReaction(id: string) {
     setTaskSession(null);
+    setTaskDisplay(undefined);
+    setPickedAtomId(undefined);
     setTracking(null);
     closeDirectory();
     clearChallenge();
@@ -312,12 +351,29 @@ export const App = () => {
     beginTask();
   }
 
-  function beginTask(seed?: TrackingTaskSeed) {
+  function currentTrackingView(): TrackingView {
+    return { ...liveTrackingView, camera: player.current?.captureCamera() };
+  }
+
+  function applyTrackingView(view: TrackingView) {
+    setVariantId(view.pathId);
+    seek(view.t);
+    setLayers(view.layers);
+    const pose = view.camera;
+    setCameraRequest(previous => pose
+      ? { action: 'restore', count: previous.count + 1, pose }
+      : { action: 'fit', count: previous.count + 1 });
+  }
+
+  function beginTask(seed?: CapturedTaskSeed) {
     if (reactionRequest || !step || steps.length < 2) return;
+    ++trackingImportVersion.current;
     clearChallenge();
     closeDirectory();
     setPlaying(false);
-    setTaskSession({ path: trackingPathId, frame: step.frameIndex, progress, seed });
+    setTaskDisplay(undefined);
+    setPickedAtomId(undefined);
+    setTaskSession({ frame: step.frameIndex, origin: currentTrackingView(), seed });
   }
 
   function openTracking() {
@@ -325,48 +381,144 @@ export const App = () => {
     closeDirectory();
     setPlaying(false);
     const endpoints = getSchematicEndpoints(reaction);
+    const saved: TrackingPair = {};
     if (endpoints) {
-      const endpoint = progress === 1 ? endpoints[1] : endpoints[0];
-      const frame = readTrackingFrame(reaction, endpoint);
-      if (frame) seek(frame.snapshot.t);
+      for (const [side, endpoint] of [['A', endpoints[0]], ['B', endpoints[1]]] as const) {
+        const frame = readTrackingFrame(reaction, endpoint);
+        if (frame) saved[side] = { pathId: endpoint.pathId, t: frame.snapshot.t, layers };
+      }
     }
-    setTracking({ reaction, saved: endpoints ? { A: endpoints[0], B: endpoints[1] } : {} });
+    const activeSide = saved.A && saved.B ? progress === saved.B.t ? 'B' : 'A' : undefined;
+    if (activeSide && saved[activeSide]) applyTrackingView(saved[activeSide]);
+    setTracking({ reaction, saved, activeSide });
   }
 
   function closeTracking() {
+    ++trackingImportVersion.current;
     setTracking(null);
     requestAnimationFrame(() => trackingTrigger.current?.focus({ preventScroll: true }));
   }
 
   function chooseTrackingTarget(target: TrackingTarget | undefined) {
     setPlaying(false);
-    setTracking(previous => previous && ({ ...previous, selection: target && { pathId: trackingPathId, target } }));
+    setTracking(previous => previous && ({
+      ...previous, activeSide: undefined, selection: target && { pathId: trackingPathId, target },
+    }));
   }
 
   function captureTrackingPoint(side: TrackingSide) {
-    if (!trackingFrame) return;
-    seek(trackingFrame.snapshot.t);
-    setTracking(previous => previous && ({ ...previous, saved: { ...previous.saved, [side]: trackingPoint } }));
+    const view = currentTrackingView();
+    if (!readTrackingView(reaction, view)) return;
+    setPlaying(false);
+    if (activeTracking?.task) showToast('已替换画面，请重新核对题目。');
+    setTracking(previous => previous && ({ ...previous, saved: { ...previous.saved, [side]: view }, activeSide: side, taskNeedsReview: Boolean(previous.task) }));
   }
 
-  function viewTrackingPoint(point: TrackingPoint) {
-    const frame = readTrackingFrame(reaction, point);
-    if (!frame) return;
-    setVariantId(point.pathId);
-    seek(frame.snapshot.t);
+  function viewTrackingPoint(side: TrackingSide) {
+    const view = activeTracking?.saved[side];
+    if (!view) return;
+    applyTrackingView(view);
+    setTracking(previous => previous && ({ ...previous, selection: view.selection, activeSide: side }));
+  }
+
+  function syncTrackingSelection() {
+    const selection = activeTracking?.selection;
+    if (!selection) return;
+    if (activeTracking?.task) showToast('已更新标记，请重新核对题目。');
+    setTracking(previous => {
+      if (!previous) return previous;
+      const saved = { ...previous.saved };
+      for (const side of ['A', 'B'] as const) {
+        const view = saved[side];
+        const frame = view && readTrackingView(reaction, view);
+        if (view && frame && Object.keys(projectTrackingMark(reaction, selection, view.pathId, frame.snapshot)).length) {
+          saved[side] = { ...view, selection };
+        }
+      }
+      return { ...previous, saved, taskNeedsReview: Boolean(previous.task) };
+    });
+  }
+
+  function saveTrackingTask(task: SavedTrackingTask) {
+    setTracking(previous => previous && ({ ...previous, task, taskNeedsReview: false }));
+  }
+
+  function downloadTrackingFile(views: CompleteTrackingPair, task?: SavedTrackingTask) {
+    const file = { reactionId: reaction.id, views, task };
+    if (!validateTrackingFile(reaction, file)) {
+      showToast('对照或题目需重新核对后再下载。');
+      return;
+    }
+    let contents: string;
+    try {
+      contents = serializeTrackingFile(file);
+    } catch {
+      showToast('这组画面无法导出，请重新保存 A/B。');
+      return;
+    }
+    const blob = new Blob([contents], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '分子反应课堂-对照.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importTrackingFile(file: File) {
+    const version = ++trackingImportVersion.current;
+    const reactionVersion = selectionVersion.current;
+    const importIsCurrent = () => version === trackingImportVersion.current && reactionVersion === selectionVersion.current;
+    if (file.size > MAX_TRACKING_FILE_BYTES) {
+      showToast('对照文件过大。');
+      return;
+    }
+    try {
+      const contents = parseTrackingFile(await file.text());
+      if (!importIsCurrent()) return;
+      if (!contents || !REACTION_IDS.includes(contents.reactionId)) {
+        showToast('无法读取这个对照文件。');
+        return;
+      }
+      const selected = await loadReaction(contents.reactionId);
+      if (!importIsCurrent()) return;
+      if (!validateTrackingFile(selected, contents)) {
+        showToast('对照文件的画面与当前反应版本不符。');
+        return;
+      }
+      ++selectionVersion.current;
+      closeDirectory();
+      closeInspector();
+      setReactionRequest(null);
+      setReaction(selected);
+      const a = contents.views.A;
+      setTracking({ reaction: selected, saved: contents.views, selection: a.selection, activeSide: 'A', task: contents.task });
+      applyTrackingView(a);
+      showToast('已打开 A/B 对照。');
+    } catch {
+      if (importIsCurrent()) showToast('无法载入对照文件中的反应。');
+    }
   }
 
   function closeTask() {
     if (!taskSession) return;
-    setVariantId(taskSession.path);
-    seek(taskSession.progress);
+    applyTrackingView(taskSession.origin);
     setTaskSession(null);
+    setTaskDisplay(undefined);
+    setPickedAtomId(undefined);
     requestAnimationFrame(() => (taskSession.seed ? trackingTrigger : classroomTrigger).current?.focus({ preventScroll: true }));
   }
 
-  function viewTaskEvidence(evidence: TaskEvidence) {
-    setVariantId(evidence.pathId);
-    seek(evidence.t);
+  function viewTaskEvidence(evidence: TaskEvidence, options?: TaskViewOptions) {
+    setTaskDisplay(options);
+    setPickedAtomId(undefined);
+    if (options) applyTrackingView(options.view);
+    else {
+      setVariantId(evidence.pathId);
+      seek(evidence.t);
+    }
   }
 
   function startChallenge(id: ChallengeId) {
@@ -425,11 +577,14 @@ export const App = () => {
     const origin = presentationOrigin.current;
     setPresenting(false);
     setPresentationLesson(null);
+    if (trackingProjection) applyTrackingView(trackingProjection.origin);
+    setTrackingProjection(null);
     setInspectorOpen(previousInspector.current);
     requestAnimationFrame(() => (origin?.isConnected ? origin : focusTarget.current)?.focus({ preventScroll: true }));
   }
 
   function enterPresentation(lesson?: GeneratedLesson, origin?: HTMLButtonElement) {
+    ++trackingImportVersion.current;
     presentationOrigin.current = origin ?? null;
     previousInspector.current = inspectorOpen;
     setInspectorOpen(false);
@@ -438,6 +593,18 @@ export const App = () => {
     setPresentationLesson(lesson ?? null);
     setPresenting(true);
     requestPageFullscreen();
+  }
+
+  function presentTrackingViews(views: CompleteTrackingPair, origin: HTMLButtonElement) {
+    setTrackingProjection({ views, side: 'A', origin: currentTrackingView() });
+    applyTrackingView(views.A);
+    enterPresentation(undefined, origin);
+  }
+
+  function switchProjectedView(side: TrackingSide) {
+    if (!trackingProjection) return;
+    applyTrackingView(trackingProjection.views[side]);
+    setTrackingProjection({ ...trackingProjection, side });
   }
 
   function presentLesson(lesson: GeneratedLesson, origin: HTMLButtonElement) {
@@ -464,7 +631,7 @@ export const App = () => {
     }
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, [presenting, presentationLesson, inquiry, inquiryRecording]);
+  }, [presenting, presentationLesson, trackingProjection, inquiry, inquiryRecording]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -484,7 +651,7 @@ export const App = () => {
         else if (trackingOpen) {
           if (!(event.target instanceof HTMLSelectElement)) closeTracking();
         } else if (inspectorOpen) closeInspector();
-      } else if (!hideScene && !taskSession && !trackingEndpoints && event.code === 'Space' && event.target === document.body) {
+      } else if (!hideScene && !taskSession && !trackingEndpoints && !trackingProjection && event.code === 'Space' && event.target === document.body) {
         event.preventDefault();
         togglePlay();
       }
@@ -495,6 +662,12 @@ export const App = () => {
 
   useEffect(() => () => window.clearTimeout(toastTimeout.current), []);
 
+  function showToast(message: string) {
+    setToast(message);
+    window.clearTimeout(toastTimeout.current);
+    toastTimeout.current = window.setTimeout(() => setToast(''), 3400);
+  }
+
   async function exportPNG() {
     const menu = classroomTrigger.current?.closest('details');
     if (menu) menu.open = false;
@@ -502,9 +675,7 @@ export const App = () => {
     const safeTitle = reaction.title.replace(/[\\/:*?"<>|\s]+/g, '_');
     const canvas = player.current;
     const ok = await canvas?.exportTransparentPNG(safeTitle + '-' + Math.round(progress * 100) + '%.png');
-    setToast(!canvas ? '3D 画布尚未就绪' : ok ? '已导出透明 PNG，可用于课件' : '图片导出失败，请重试。');
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(''), 3400);
+    showToast(!canvas ? '3D 画布尚未就绪' : ok ? '已导出透明 PNG，可用于课件' : '图片导出失败，请重试。');
   }
 
   if (inquiry) return (
@@ -551,7 +722,7 @@ export const App = () => {
           ><img src={moleculeMark} alt="" width={24} height={24} /><span className="mobile-top-label">目录</span></button>
         )}
         <div className="reaction-heading">
-          <p>{presenting ? '分子反应课堂 · 录演' : <><span className="chapter-context">{challenge ? '分子反应课堂' : reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{challenge ? '反应预测' : reaction.mechanismType}</>}</p>
+          <p>{presenting ? trackingProjection ? '分子反应课堂 · A/B 投屏' : '分子反应课堂 · 录演' : <><span className="chapter-context">{challenge ? '分子反应课堂' : reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{challenge ? '反应预测' : reaction.mechanismType}</>}</p>
           <h1>{(presentationWaiting ? presentationLesson?.title : activeChallenge?.title) ?? reaction.title}</h1>
           {reactionRequest?.status === 'loading' && (
             <p className="reaction-status" role="status">正在载入所选反应…</p>
@@ -573,6 +744,11 @@ export const App = () => {
         </div>
         {presenting ? (
           <div className="header-actions recording-actions">
+            {trackingProjection && <div className="projection-switch" aria-label="选择投屏画面">
+              {(['A', 'B'] as const).map(side => <button key={side} type="button" className="workspace-button"
+                aria-pressed={trackingProjection.side === side} aria-label={'投屏 ' + side + ' 画面'}
+                onClick={() => switchProjectedView(side)}>{side}</button>)}
+            </div>}
             {!fullscreen && document.fullscreenEnabled && <button className="workspace-button" type="button" aria-label="全屏录演" onClick={() => {
               presentationExit.current?.focus({ preventScroll: true });
               requestPageFullscreen();
@@ -599,7 +775,10 @@ export const App = () => {
               aria-pressed={showLesson}
               aria-controls="reaction-inspector"
               onClick={() => {
-                if (trackingOpen) setTracking(null);
+                if (trackingOpen) {
+                  ++trackingImportVersion.current;
+                  setTracking(null);
+                }
                 if (showLesson && !trackingOpen) closeInspector();
                 else {
                   clearChallenge();
@@ -691,11 +870,14 @@ export const App = () => {
             </details>
           </div>
         </div>
-        {!challenge && !taskSession && reaction.variants && (
+        {!challenge && !taskSession && !trackingProjection && reaction.variants && (
           <label className="variant-select">
             <Crosshair size={14} />
             <select aria-label="反应条件" value={variant?.id ?? ''} onChange={event => {
               setVariantId(event.target.value);
+              if (cameraRequest.action === 'restore' && !reaction.trackingCorrespondence) {
+                setCameraRequest(previous => ({ action: 'reset', count: previous.count + 1 }));
+              }
               seek(0);
             }}>
               {reaction.variants.map(item => <option key={item.id} value={item.id}>{item.conditionLabel}</option>)}
@@ -709,17 +891,19 @@ export const App = () => {
               reaction={reaction}
               pathId={variant?.id ?? reaction.id}
               keyframes={frames}
-              atoms={displayAtoms}
+              atoms={renderedAtoms}
               snapshot={activeTracking ? trackingSnapshot : displaySnapshot}
-              markedAtomId={trackingMark.atomId}
+              markedAtomId={taskDisplay?.pickAtom ? pickedAtomId : trackingMark.atomId}
               markedEndpoints={trackingMark.missingBond}
               markedBond={trackingMark.bond}
-              onPickAtom={trackingOpen && !reaction.schematic ? atomId => chooseTrackingTarget({ kind: 'atom', atomId }) : undefined}
+              onPickAtom={taskDisplay?.pickAtom ? setPickedAtomId
+                : trackingOpen && !reaction.schematic ? atomId => chooseTrackingTarget({ kind: 'atom', atomId }) : undefined}
               onPickBond={trackingOpen && !reaction.schematic ? (from, to) => chooseTrackingTarget({ kind: 'bond', from, to }) : undefined}
               lockCamera={Boolean(activeTracking && reaction.trackingCorrespondence)}
-              showOrbitals={layers.orbitals}
-              showArrows={showArrows}
-              showMeasurements={showMeasurements}
+              holdRestoredCamera={Boolean(displayedCapture)}
+              showOrbitals={layers.orbitals && !identifyingAtom}
+              showArrows={showArrows && !identifyingAtom}
+              showMeasurements={showMeasurements && !hiddenTeachingMark}
               cameraRequest={cameraRequest}
             />
           </Suspense>
@@ -730,9 +914,9 @@ export const App = () => {
               <i style={{ background: ELEMENT_VISUALS[element].color }} />{element}
             </span>
           ))}
-          {isotope && <span className="legend-isotope">{isotope} 示踪</span>}
-          {layers.orbitals && snapshot.orbitals.length > 0 && <><span className="legend-plus">ψ(+)</span><span className="legend-minus">ψ(−)</span></>}
-          {showArrows && [...new Set(snapshot.arrows.map(arrow => arrow.type))].map(type => (
+          {isotope && !hiddenTeachingMark && <span className="legend-isotope">{isotope} 示踪</span>}
+          {layers.orbitals && !identifyingAtom && snapshot.orbitals.length > 0 && <><span className="legend-plus">ψ(+)</span><span className="legend-minus">ψ(−)</span></>}
+          {showArrows && !identifyingAtom && [...new Set(snapshot.arrows.map(arrow => arrow.type))].map(type => (
             <span key={type} className={type === 'fishhook' ? 'legend-isotope' : 'legend-plus'}>{type === 'fishhook' ? '鱼钩 1e⁻' : '弯箭头 2e⁻'}</span>
           ))}
         </div>
@@ -747,15 +931,20 @@ export const App = () => {
       </main>
 
       {recordingNotes && <RecordingNotes notes={recordingNotes} step={observation} stepIndex={stepIndex}
-        totalSteps={steps.length} isPlaying={playing} schematic={reaction.schematic} measurements={snapshot.measurements} />}
+        totalSteps={steps.length} isPlaying={playing} schematic={reaction.schematic}
+        savedView={trackingProjection && projectedEvidence ? { side: trackingProjection.side, title: projectedEvidence.title, cue: projectedEvidence.cue } : undefined}
+        measurements={trackingSnapshot.measurements} />}
 
       {trackingOpen && activeTracking && <SceneLoadBoundary fallback={<aside className="lab-inspector" data-open="true" aria-label="结构追踪">
         <p role="alert">结构追踪载入失败。</p><button className="workspace-button" type="button" onClick={closeTracking}>返回反应</button>
       </aside>}>
         <Suspense fallback={<aside className="lab-inspector" data-open="true" role="status">正在打开结构追踪…</aside>}>
-          <TrackingWorkspace reaction={reaction} atoms={atoms} snapshot={trackingSnapshot} current={trackingPoint}
-            selection={activeTracking.selection} saved={activeTracking.saved} onPick={chooseTrackingTarget}
-            onCapture={captureTrackingPoint} onView={viewTrackingPoint} onTask={beginTask} onClose={closeTracking} />
+          <TrackingWorkspace reaction={reaction} atoms={atoms} snapshot={trackingSnapshot} current={liveTrackingView}
+            activeSide={displayedSide} saved={activeTracking.saved} task={activeTracking.taskNeedsReview ? undefined : activeTracking.task}
+            taskNeedsReview={activeTracking.taskNeedsReview} onPick={chooseTrackingTarget}
+            onCapture={captureTrackingPoint} onView={viewTrackingPoint} onSyncSelection={syncTrackingSelection}
+            onProject={presentTrackingViews} onImport={importTrackingFile} onExport={downloadTrackingFile}
+            onTask={beginTask} onClose={closeTracking} />
         </Suspense>
       </SceneLoadBoundary>}
 
@@ -763,7 +952,9 @@ export const App = () => {
         <p role="alert">出题界面载入失败。</p><button className="workspace-button" type="button" onClick={closeTask}>返回反应</button>
       </aside>}>
         <Suspense fallback={<aside className="lab-inspector reaction-task" data-open="true" role="status">正在打开出题界面…</aside>}>
-          <ReactionTaskWorkspace reaction={reaction} currentPath={taskSession.path} currentFrame={taskSession.frame} seed={taskSession.seed} onEvidence={viewTaskEvidence} onClose={closeTask} />
+          <ReactionTaskWorkspace reaction={reaction} currentPath={taskSession.origin.pathId} currentFrame={taskSession.frame}
+            seed={taskSession.seed} pickedAtomId={pickedAtomId} savedTask={taskSession.seed ? activeTracking?.task : undefined}
+            onSaveTask={taskSession.seed ? saveTrackingTask : undefined} onEvidence={viewTaskEvidence} onClose={closeTask} />
         </Suspense>
       </SceneLoadBoundary>}
 
@@ -805,7 +996,7 @@ export const App = () => {
           }}
       />
 
-      {!hideScene && !presentationWaiting && !taskSession && !trackingEndpoints && <BottomControls
+      {!hideScene && !presentationWaiting && !taskSession && !trackingEndpoints && !trackingProjection && <BottomControls
         isPlaying={playing}
         speed={speed}
         progress={progress}

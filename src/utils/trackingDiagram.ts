@@ -33,7 +33,11 @@ export const TRACKING_DIAGRAM_HEIGHT = 232;
 const minBondOpacity = 0.02;
 const font = 'Arial, Microsoft YaHei, PingFang SC, sans-serif';
 const textColor = '#17243a';
-const markColor = '#22469f';
+const markColor = '#4c1d95';
+
+export function getTrackingAtomName(atom: AtomDef) {
+  return atom.isotopeTag ?? atom.label ?? (/^[A-Z][a-z]?\d+$/.test(atom.id) ? atom.id : atom.element);
+}
 
 const subtract = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const multiply = (a: Vec3, scale: number): Vec3 => [a[0] * scale, a[1] * scale, a[2] * scale];
@@ -168,7 +172,7 @@ export function prepareTrackingDiagrams(frames: readonly TrackingDiagramFrame[],
       return {
         id: atom.id,
         element: atom.element,
-        label: atom.isotopeTag ?? (mark ? atom.id : /^[A-Z][a-z]?H[₀-₉]+$/.test(atom.label ?? '') ? atom.label! : atom.element),
+        label: mark ? getTrackingAtomName(atom) : atom.isotopeTag ?? (/^[A-Z][a-z]?H[₀-₉]+$/.test(atom.label ?? '') ? atom.label! : atom.element),
         mark,
         x: formatCoordinate((point.x - centerX) * scale + TRACKING_DIAGRAM_WIDTH / 2),
         y: formatCoordinate((point.y - centerY) * scale + (TRACKING_DIAGRAM_HEIGHT + 59) / 2),
@@ -185,9 +189,10 @@ export function prepareTrackingDiagrams(frames: readonly TrackingDiagramFrame[],
         marked: Boolean(sameBond(bond.from, bond.to, frame.markedBond)),
       }];
     });
+    const atomName = (id: string) => byId.get(id)?.label ?? frame.atoms.find(atom => atom.id === id)?.element ?? id;
     const annotation = [
-      frame.markedAtomId && `原子 ${frame.markedAtomId}`,
-      frame.markedBond && `键 ${frame.markedBond.join('–')}${bonds.some(bond => bond.marked) ? '' : '（未成键）'}`,
+      frame.markedAtomId && `原子 ${atomName(frame.markedAtomId)}`,
+      frame.markedBond && `键 ${frame.markedBond.map(atomName).join('–')}${bonds.some(bond => bond.marked) ? '' : '（未成键）'}`,
     ].filter(Boolean).join(' · ');
     return { title: frame.title, annotation, atoms, bonds };
   });

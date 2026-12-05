@@ -1,9 +1,10 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Grid, TrackballControls } from '@react-three/drei';
 import type { TrackballControls as TrackballControlsImpl } from 'three-stdlib';
 import { AtomDef, Keyframe, ReactionData } from '../../types/reaction';
+import type { CameraPose } from '../../types/reactionCamera';
 import { FrameSnapshot } from '../../utils/interpolation';
 import { AtomMesh } from './AtomMesh';
 import { BondMesh } from './BondMesh';
@@ -14,11 +15,11 @@ import { frameReaction, getComparisonBounds, getReactionBounds } from './cameraF
 
 const SCENE_BACKGROUND = '#edf3fa';
 const PICK_MOVE_TOLERANCE = 4;
+const MIN_CAMERA_DISTANCE = 2.5;
 
-interface CameraRequest {
-  action: 'fit' | 'reset' | 'horizontal';
-  count: number;
-}
+export type CameraRequest =
+  | { action: 'fit' | 'reset' | 'horizontal'; count: number }
+  | { action: 'restore'; count: number; pose: CameraPose };
 
 interface PickGesture {
   pointerId: number;
@@ -30,6 +31,7 @@ interface PickGesture {
 
 export interface ReactionPlayerHandle {
   exportTransparentPNG: (filename: string) => Promise<boolean>;
+  captureCamera: () => CameraPose | undefined;
 }
 
 interface ReactionPlayerProps {
@@ -48,6 +50,7 @@ interface ReactionPlayerProps {
   markedEndpoints?: readonly [string, string];
   markedBond?: readonly [string, string];
   lockCamera?: boolean;
+  holdRestoredCamera?: boolean;
 }
 
 const CameraController: React.FC<{
@@ -57,8 +60,17 @@ const CameraController: React.FC<{
   defaultDist: number;
   targetY: number;
   lockCamera: boolean;
-}> = ({ request, pathId, bounds, defaultDist, targetY, lockCamera }) => {
+  holdRestoredCamera: boolean;
+  captureCameraRef: React.MutableRefObject<ReactionPlayerHandle['captureCamera'] | null>;
+}> = ({ request, pathId, bounds, defaultDist, targetY, lockCamera, holdRestoredCamera, captureCameraRef }) => {
   const controlsRef = useRef<TrackballControlsImpl>(null);
+  const [restoredRequestCount, setRestoredRequestCount] = useState<number | undefined>(
+    request.action === 'restore' ? request.count : undefined
+  );
+  // TrackballControls.reset() leaves gesture momentum intact. Replace the controls once per restore.
+  if (request.action === 'restore' && request.count !== restoredRequestCount) {
+    setRestoredRequestCount(request.count);
+  }
   const last = useRef<{
     pathId: string;
     count: number;
@@ -70,16 +82,48 @@ const CameraController: React.FC<{
     lockCamera: boolean;
   }>();
   const { camera, size: { width, height } } = useThree();
-  const { action: requestedAction, count } = request;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    captureCameraRef.current = () => {
+      const controls = controlsRef.current;
+      if (!controls || !last.current) return undefined;
+      return {
+        position: camera.position.toArray(),
+        target: controls.target.toArray(),
+        up: camera.up.toArray(),
+      };
+    };
+    return () => {
+      captureCameraRef.current = null;
+    };
+  }, [camera, captureCameraRef]);
+
+  useLayoutEffect(() => {
     const controls = controlsRef.current;
     if (!controls || !(camera instanceof THREE.PerspectiveCamera) || width <= 0 || height <= 0) return;
 
+    const { count } = request;
     const previous = last.current;
     last.current = { pathId, count, width, height, bounds, defaultDist, targetY, lockCamera };
-    const resized = previous && (previous.width !== width || previous.height !== height);
     const requested = previous && previous.count !== count;
+    if (request.action === 'restore') {
+      if (!previous || requested) {
+        const { position, target, up } = request.pose;
+        camera.position.set(...position);
+        controls.target.set(...target);
+        camera.up.set(...up);
+        const distance = camera.position.distanceTo(controls.target);
+        controls.minDistance = Math.min(MIN_CAMERA_DISTANCE, distance);
+        controls.maxDistance = Math.max(22, distance * 2);
+        camera.far = Math.max(100, distance * 3);
+        camera.updateProjectionMatrix();
+        controls.update();
+        return;
+      }
+      if (holdRestoredCamera) return;
+    }
+
+    const resized = previous && (previous.width !== width || previous.height !== height);
     const pathChanged = previous?.pathId !== pathId;
     if (previous && !requested && !resized && previous.lockCamera === lockCamera) {
       if (lockCamera) return;
@@ -87,7 +131,8 @@ const CameraController: React.FC<{
     }
 
     const resetPath = !previous || (pathChanged && !lockCamera);
-    const action = requested ? requestedAction : (resetPath ? 'reset' : 'fit');
+    const action = requested && request.action !== 'restore' ? request.action : (resetPath ? 'reset' : 'fit');
+    controls.minDistance = MIN_CAMERA_DISTANCE;
 
     if (action !== 'fit' || bounds.isEmpty()) {
       controls.target.set(0, targetY, 0);
@@ -102,17 +147,18 @@ const CameraController: React.FC<{
       camera.updateProjectionMatrix();
     }
     controls.update();
-  }, [requestedAction, count, pathId, bounds, defaultDist, targetY, camera, width, height, lockCamera]);
+  }, [request, pathId, bounds, defaultDist, targetY, camera, width, height, lockCamera, holdRestoredCamera]);
 
   return (
     <TrackballControls
+      key={restoredRequestCount}
       ref={controlsRef}
       makeDefault
       rotateSpeed={2.8}
       zoomSpeed={1.2}
       panSpeed={0.8}
       dynamicDampingFactor={0.15}
-      minDistance={2.5}
+      minDistance={MIN_CAMERA_DISTANCE}
     />
   );
 };
@@ -204,6 +250,7 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
   markedEndpoints,
   markedBond,
   lockCamera = false,
+  holdRestoredCamera = true,
 }, ref) => {
   const activeAtoms = atoms ?? reaction.atoms;
   const defaultDist = reaction.cameraDistance ?? 8.4;
@@ -217,6 +264,7 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
 
   const gridGroupRef = useRef<THREE.Group>(null);
   const exportFnRef = useRef<((filename: string) => Promise<boolean>) | null>(null);
+  const captureCameraRef = useRef<ReactionPlayerHandle['captureCamera'] | null>(null);
   const pickGesture = useRef<PickGesture>();
   const canPick = Boolean(onPickAtom || onPickBond);
 
@@ -265,6 +313,7 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
         if (!exportFnRef.current) return false;
         return exportFnRef.current(filename);
       },
+      captureCamera: () => captureCameraRef.current?.(),
     }),
     []
   );
@@ -298,6 +347,8 @@ export const ReactionPlayer = forwardRef<ReactionPlayerHandle, ReactionPlayerPro
           defaultDist={defaultDist}
           targetY={targetY}
           lockCamera={lockCamera}
+          holdRestoredCamera={holdRestoredCamera}
+          captureCameraRef={captureCameraRef}
         />
 
         {/* 参考网格在透明截图中隐藏 */}
