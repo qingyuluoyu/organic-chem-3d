@@ -1,30 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { ArrowUpRight, Clipboard, FlaskConical, ImagePlus, ScanText, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Clipboard, FlaskConical, ImagePlus, Maximize2, ScanText, Sparkles, X } from 'lucide-react';
 import type { ReactionData, ReactionVariant } from '../../types/reaction';
 import {
   createLocalLesson, findLessonReference, formatGeneratedLesson, generateModelLesson,
-  LESSON_EXAMPLE, type GeneratedLesson, type LessonInput, type LessonScene,
+  LESSON_EXAMPLE, type GeneratedLesson, type LessonGenerationState, type LessonInput, type LessonScene,
 } from '../../utils/lessonGeneration';
 import type { LessonApiConfig } from '../../utils/lessonModel';
 import { IMAGE_ACCEPT, prepareLessonImage, readLessonImage } from '../../utils/lessonImage';
 import { ChemicalEquation } from '../common/ChemicalEquation';
 import { LessonApiSettings } from './LessonApiSettings';
 
-interface GeneratorProps {
+interface GeneratorProps extends LessonGenerationState {
   reaction: ReactionData;
   variant?: ReactionVariant;
   visible: boolean;
   activeTime?: number;
   api: LessonApiConfig | null;
   onApiChange: (api: LessonApiConfig | null) => void;
-  result: GeneratedLesson | null;
-  onGenerate: (lesson: GeneratedLesson) => void;
-  onOpenScene: (scene: LessonScene, t?: number) => void;
 }
 
 const SOURCE_LABEL = { script: '剧本教案', equation: '方程式读写教案', inquiry: '探究教案', model: '模型生成教案' };
 
-export function LessonGenerator({ reaction, variant, visible, activeTime, api, onApiChange, result, onGenerate, onOpenScene }: GeneratorProps) {
+export function LessonGenerator({ reaction, variant, visible, activeTime, api, onApiChange, result, onGenerate, onOpenScene, onPresentScene }: GeneratorProps) {
   const [topic, setTopic] = useState(result?.input.topic ?? '');
   const [audience, setAudience] = useState<LessonInput['audience']>(result?.input.audience ?? '高中');
   const [minutes, setMinutes] = useState(result?.input.minutes ?? 10);
@@ -245,13 +242,13 @@ export function LessonGenerator({ reaction, variant, visible, activeTime, api, o
       {result && (
         <GeneratedDraft result={result} heading={resultHeading} copyStatus={copyStatus}
           activeTime={result.scene?.reactionId === reaction.id && result.scene?.variantId === variant?.id ? activeTime : undefined}
-          onCopy={() => void copyResult()} onEdit={() => topicField.current?.focus()} onOpenScene={onOpenScene} />
+          onCopy={() => void copyResult()} onEdit={() => topicField.current?.focus()} onOpenScene={onOpenScene} onPresentScene={onPresentScene} />
       )}
     </div>
   );
 }
 
-function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdit, onOpenScene }: {
+function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdit, onOpenScene, onPresentScene }: {
   result: GeneratedLesson;
   heading: RefObject<HTMLHeadingElement>;
   copyStatus: string;
@@ -259,6 +256,7 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdi
   onCopy: () => void;
   onEdit: () => void;
   onOpenScene: (scene: LessonScene, t?: number) => void;
+  onPresentScene: LessonGenerationState['onPresentScene'];
 }) {
   const { input, scene } = result;
   const currentActivity = result.activities.findIndex(step => activeTime !== undefined && step.t === activeTime);
@@ -277,6 +275,9 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdi
             onOpenScene(scene);
             stepsHeading.current?.focus();
           }}>{scene.reaction ? '打开 3D 示意' : '打开 3D 剧本'}<ArrowUpRight size={13} /></button>}
+          {scene && <button className="lesson-text-button" type="button" onClick={event => onPresentScene(result, event.currentTarget)}>
+            <Maximize2 size={14} aria-hidden="true" />录演教案
+          </button>}
           <button className="lesson-text-button" type="button" onClick={onEdit}>修改输入</button>
         </div>
         {result.sceneMessage && <p className="lesson-image-message">{result.sceneMessage}</p>}

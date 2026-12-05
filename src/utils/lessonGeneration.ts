@@ -38,6 +38,7 @@ export interface LessonGenerationState {
   result: GeneratedLesson | null;
   onGenerate: (lesson: GeneratedLesson) => void;
   onOpenScene: (scene: LessonScene, t?: number) => void;
+  onPresentScene: (lesson: GeneratedLesson, origin: HTMLButtonElement) => void;
 }
 
 type LessonReference = { reaction: ReactionData; variant?: ReactionVariant };

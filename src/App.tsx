@@ -4,6 +4,7 @@ import {
   Layers3, Maximize2, Minimize2, PanelRightOpen, Presentation, RotateCcw,
 } from 'lucide-react';
 import { BottomControls } from './components/layout/BottomControls';
+import { RecordingNotes } from './components/layout/RecordingNotes';
 import { RightPanel } from './components/layout/RightPanel';
 import { Sidebar, SidebarViewMode } from './components/layout/Sidebar';
 import { SceneLoadBoundary, SceneLoading } from './components/viewer/SceneLoadBoundary';
@@ -12,6 +13,7 @@ import { BASIC_CURATED_IDS } from './data/catalog';
 import { DEFAULT_REACTION, loadReaction, REACTION_IDS } from './data/reactions';
 import { ELEMENT_VISUALS } from './utils/elements';
 import { interpolateReactionFrame } from './utils/interpolation';
+import { getRecordingNotes } from './utils/recordingNotes';
 import { getCurrentStepIndex, getTeachingSteps } from './utils/teachingSteps';
 import type { LessonApiConfig } from './utils/lessonModel';
 import type { GeneratedLesson, LessonScene } from './utils/lessonGeneration';
@@ -68,6 +70,7 @@ export const App = () => {
   const [lessonApi, setLessonApi] = useState<LessonApiConfig | null>(null);
   const [generatedLesson, setGeneratedLesson] = useState<GeneratedLesson | null>(null);
   const [presenting, setPresenting] = useState(false);
+  const [presentationLesson, setPresentationLesson] = useState<GeneratedLesson | null>(null);
   const [toast, setToast] = useState('');
   const player = useRef<ReactionPlayerHandle>(null);
   const drawerTrigger = useRef<HTMLButtonElement>(null);
@@ -77,6 +80,8 @@ export const App = () => {
   const inquiryTrigger = useRef<HTMLButtonElement>(null);
   const wasInInquiry = useRef(Boolean(inquiry));
   const classroomTrigger = useRef<HTMLElement>(null);
+  const presentationExit = useRef<HTMLButtonElement>(null);
+  const presentationOrigin = useRef<HTMLButtonElement | null>(null);
   const challengeFocusPending = useRef<'open' | 'close' | null>(null);
   const previousInspector = useRef(false);
   const toastTimeout = useRef<number>(0);
@@ -106,6 +111,9 @@ export const App = () => {
   const steps = useMemo(() => getTeachingSteps(frames), [frames]);
   const stepIndex = getCurrentStepIndex(steps, progress);
   const step = steps[stepIndex];
+  const presentationScene = presentationLesson?.scene;
+  const presentationWaiting = presenting && Boolean(reactionRequest || (presentationScene && reaction.id !== presentationScene.reactionId));
+  const recordingNotes = presenting && !presentationWaiting ? getRecordingNotes(reaction, variant, step, presentationLesson) : undefined;
   const presentElements = [...new Set(atoms.filter(atom => snapshot.positions[atom.id]).map(atom => atom.element))];
   const isotope = atoms.find(atom => atom.isotopeTag && snapshot.positions[atom.id])?.isotopeTag;
 
@@ -318,23 +326,39 @@ export const App = () => {
   }, [progress]);
 
   function restoreWorkspace() {
+    const focusTarget = presentationLesson ? lessonTrigger : classroomTrigger;
+    const origin = presentationOrigin.current;
     setPresenting(false);
+    setPresentationLesson(null);
     setInspectorOpen(previousInspector.current);
+    requestAnimationFrame(() => (origin?.isConnected ? origin : focusTarget.current)?.focus({ preventScroll: true }));
   }
 
-  function enterPresentation() {
+  function enterPresentation(lesson?: GeneratedLesson, origin?: HTMLButtonElement) {
+    presentationOrigin.current = origin ?? null;
     previousInspector.current = inspectorOpen;
     setInspectorOpen(false);
     setDirectoryOpen(false);
+    setPlaying(false);
+    setPresentationLesson(lesson ?? null);
     setPresenting(true);
     requestPageFullscreen();
+  }
+
+  function presentLesson(lesson: GeneratedLesson, origin: HTMLButtonElement) {
+    if (!lesson.scene) return;
+    enterPresentation(lesson, origin);
+    openLessonScene(lesson.scene);
   }
 
   function leavePresentation() {
     restoreWorkspace();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    requestAnimationFrame(() => classroomTrigger.current?.focus());
   }
+
+  useEffect(() => {
+    if (presenting) presentationExit.current?.focus({ preventScroll: true });
+  }, [presenting]);
 
   useEffect(() => {
     function onFullscreenChange() {
@@ -345,7 +369,7 @@ export const App = () => {
     }
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, [presenting, inquiry, inquiryRecording]);
+  }, [presenting, presentationLesson, inquiry, inquiryRecording]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -357,8 +381,9 @@ export const App = () => {
         return;
       }
       if (event.key === 'Escape') {
-        if (presenting) leavePresentation();
-        else if (directoryOpen) closeDirectory();
+        if (presenting) {
+          if (!(event.target instanceof HTMLSelectElement)) leavePresentation();
+        } else if (directoryOpen) closeDirectory();
         else if (inspectorOpen) closeInspector();
       } else if (!hideScene && event.code === 'Space' && event.target === document.body) {
         event.preventDefault();
@@ -397,7 +422,7 @@ export const App = () => {
   );
 
   return (
-    <div className="lab-shell" data-presentation={presenting} data-inspector={inspectorOpen}
+    <div className="lab-shell" data-presentation={presenting} data-recording-notes={Boolean(recordingNotes)} data-inspector={inspectorOpen}
       data-lesson={(showLesson || Boolean(challenge)) && !presenting} data-challenge-pending={hideScene}>
       {!presenting && (
         <Sidebar
@@ -426,8 +451,8 @@ export const App = () => {
           ><img src={moleculeMark} alt="" width={24} height={24} /></button>
         )}
         <div className="reaction-heading">
-          <p><span className="chapter-context">{challenge ? '分子反应课堂' : reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{challenge ? '反应预测' : reaction.mechanismType}</p>
-          <h1>{activeChallenge?.title ?? reaction.title}</h1>
+          <p>{presenting ? '分子反应课堂 · 录演' : <><span className="chapter-context">{challenge ? '分子反应课堂' : reaction.textbookSection}</span><span className="mobile-brand-title">分子反应课堂</span><span aria-hidden="true"> · </span>{challenge ? '反应预测' : reaction.mechanismType}</>}</p>
+          <h1>{(presentationWaiting ? presentationLesson?.title : activeChallenge?.title) ?? reaction.title}</h1>
           {reactionRequest?.status === 'loading' && (
             <p className="reaction-status" role="status">正在载入所选反应…</p>
           )}
@@ -435,18 +460,27 @@ export const App = () => {
             <p className="reaction-status" role="alert">
               反应剧本载入失败。
               <button type="button" onClick={() => {
+                if (presenting && presentationScene) {
+                  openLessonScene(presentationScene);
+                  return;
+                }
                 const url = new URL(window.location.href);
                 url.searchParams.set('reaction', reactionRequest.id);
                 window.location.replace(url);
               }}>重新加载剧本</button>
             </p>
           )}
-          {presenting && step && <div className="presentation-cue">{step.title} · {step.cue}</div>}
         </div>
         {presenting ? (
-          <button className="workspace-button" type="button" onClick={leavePresentation} aria-label="退出演示">
-            <Minimize2 size={16} /><span className="wide-label">退出演示</span>
-          </button>
+          <div className="header-actions recording-actions">
+            {!fullscreen && document.fullscreenEnabled && <button className="workspace-button" type="button" aria-label="全屏录演" onClick={() => {
+              presentationExit.current?.focus({ preventScroll: true });
+              requestPageFullscreen();
+            }}><Maximize2 size={16} aria-hidden="true" /><span className="wide-label">全屏</span></button>}
+            <button ref={presentationExit} className="workspace-button" type="button" onClick={leavePresentation} aria-label="退出录演">
+              <Minimize2 size={16} aria-hidden="true" /><span className="wide-label">退出录演</span>
+            </button>
+          </div>
         ) : (
           <div className="header-actions">
             {challenge ? <button ref={challengeTrigger} type="button" className="workspace-button challenge-launch"
@@ -484,7 +518,9 @@ export const App = () => {
                   challengeFocusPending.current = 'open';
                   startChallenge('alkyne');
                 }}><Crosshair size={17} />反应预测挑战</button>
-                <button className="tool-option" type="button" onClick={enterPresentation}><Maximize2 size={17} />课堂演示</button>
+                <button className="tool-option" type="button" disabled={Boolean(reactionRequest)} onClick={() => enterPresentation()}>
+                  <Maximize2 size={17} aria-hidden="true" />录演当前反应
+                </button>
                 <button className="tool-option" type="button" onClick={exportPNG}><ImageDown size={17} />导出透明 PNG</button>
               </div>
             </details>}
@@ -509,7 +545,9 @@ export const App = () => {
       </header>
 
       <main className="lab-stage" aria-label="三维分子模型">
-        {hideScene ? <div className="challenge-stage-prompt">
+        {presentationWaiting ? <div className="scene-load-state" role="status">
+          {reactionRequest?.status === 'error' ? '剧本载入失败，可在标题处重试。' : '正在载入教案场景…'}
+        </div> : hideScene ? <div className="challenge-stage-prompt">
           <Crosshair size={28} aria-hidden="true" />
           <p>{challengeEvidence ? '3D 证据' : '作答后查看 3D 证据'}</p>
         </div> : <>
@@ -591,8 +629,10 @@ export const App = () => {
         </>}
       </main>
 
-      {!presenting && (
-        <RightPanel
+      {recordingNotes && <RecordingNotes notes={recordingNotes} step={step} stepIndex={stepIndex}
+        totalSteps={steps.length} isPlaying={playing} schematic={reaction.schematic} measurements={snapshot.measurements} />}
+
+      <RightPanel
           reaction={reaction}
           keyframes={frames}
           snapshot={snapshot}
@@ -601,6 +641,7 @@ export const App = () => {
           variant={variant}
           onSeek={seek}
           isOpen={inspectorOpen}
+          hidden={presenting}
           onClose={closeInspector}
           isBasicMode={sidebarMode === 'basic'}
           showLesson={showLesson}
@@ -618,11 +659,11 @@ export const App = () => {
             result: generatedLesson,
             onGenerate: setGeneratedLesson,
             onOpenScene: openLessonScene,
+            onPresentScene: presentLesson,
           }}
-        />
-      )}
+      />
 
-      {!hideScene && <BottomControls
+      {!hideScene && !presentationWaiting && <BottomControls
         isPlaying={playing}
         speed={speed}
         progress={progress}

@@ -350,6 +350,34 @@ test('inquiry reserves product names and evidence annotations for confirmed obse
     getInquiryPanel(neutralization.conditions[1], 'after', 'done').evidence);
 });
 
+test('recording uses the current equation and step across authored and generated reaction paths', async () => {
+  const { getRecordingNotes } = await vite.ssrLoadModule('/src/utils/recordingNotes.ts');
+  const { createLocalLesson } = await vite.ssrLoadModule('/src/utils/lessonGeneration.ts');
+  for (const reaction of Object.values(REACTION_MAP)) {
+    for (const variant of reaction.variants ?? [undefined]) {
+      const steps = getTeachingSteps(variant?.keyframes ?? reaction.keyframes);
+      const notes = getRecordingNotes(reaction, variant, steps[0]);
+      assert.equal(notes.equation, variant?.equation ?? reaction.equation);
+      assert.equal(notes.cue, steps[0].cue);
+      assert.equal(notes.condition, variant?.conditionLabel);
+    }
+  }
+  const draft = createLocalLesson({ topic: 'CH4 + 2O2 -> CO2 + 2H2O', audience: '高中', minutes: 10 });
+  const scene = draft.scene.reaction;
+  const step = getTeachingSteps(scene.keyframes)[1];
+  assert.equal(getRecordingNotes(scene, undefined, step, draft).activity?.t, step.frame.t);
+  assert.equal(getRecordingNotes(REACTION_MAP['ch8-e2'], undefined, undefined, draft).activity, undefined);
+  const alkyne = REACTION_MAP['ch5-alkyne-reduction'];
+  const [source, other] = alkyne.variants;
+  const reference = createLocalLesson(draft.input, { reaction: alkyne, variant: source });
+  assert.equal(getRecordingNotes(alkyne, other, getTeachingSteps(other.keyframes)[0], reference).activity, undefined);
+  const sourceStep = getTeachingSteps(source.keyframes)[0];
+  const customActivity = { title: '组织讨论', description: '请学生说出自己的预测。', t: sourceStep.frame.t };
+  const recording = getRecordingNotes(alkyne, source, sourceStep, { ...reference, activities: [customActivity] });
+  assert.equal(recording.cue, sourceStep.cue);
+  assert.equal(recording.activity, customActivity);
+});
+
 test('alkyne inquiry uses the authored endpoints and isolates the same carbon skeleton in both paths', async () => {
   const { buildAlkyneStructures, projectInquiryPoint } = await vite.ssrLoadModule('/src/components/inquiry/alkyneStructures.ts');
   const frames = buildAlkyneStructures(REACTION_MAP['ch5-alkyne-reduction']);

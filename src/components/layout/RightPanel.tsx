@@ -27,6 +27,7 @@ interface RightPanelProps {
   variant?: ReactionVariant;
   onSeek: (t: number) => void;
   isOpen: boolean;
+  hidden?: boolean;
   onClose: () => void;
   isBasicMode: boolean;
   showLesson: boolean;
@@ -36,7 +37,7 @@ interface RightPanelProps {
   generator: LessonGenerationState;
 }
 
-export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, variant, onSeek, isOpen, onClose, isBasicMode, showLesson, challenge, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
+export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, variant, onSeek, isOpen, hidden, onClose, isBasicMode, showLesson, challenge, lessonApi, onLessonApiChange, generator }: RightPanelProps) {
   const [view, setView] = useState<'mechanism' | 'energy'>('mechanism');
   const [expanded, setExpanded] = useState(false);
   const [visitedLesson, setVisitedLesson] = useState(showLesson);
@@ -65,7 +66,7 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
   }
 
   return (
-    <aside id="reaction-inspector" aria-label={challenge || showLesson ? panelTitle : reaction.schematic ? '键连变化解析' : '反应机理与能量'} className="lab-inspector" data-open={isOpen} data-view={reaction.schematic ? 'mechanism' : view} data-expanded={expanded}>
+    <aside id="reaction-inspector" aria-label={challenge || showLesson ? panelTitle : reaction.schematic ? '键连变化解析' : '反应机理与能量'} className="lab-inspector" hidden={hidden} data-open={isOpen} data-view={reaction.schematic ? 'mechanism' : view} data-expanded={expanded}>
       <div className="inspector-heading">
         <span className="inspector-icon">{challenge ? <Crosshair size={18} /> : showLesson ? <BookOpenCheck size={18} /> : <FlaskConical size={18} />}</span>
         <strong>{panelTitle}</strong>
@@ -89,7 +90,7 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
             <button className="workspace-button" type="button" onClick={() => window.location.reload()}>重载页面</button>
           </div>}>
             <Suspense fallback={<p className="inspector-section" role="status">正在打开课堂教案…</p>}>
-              <LessonWorkspace visible={showLesson} reaction={reaction} variant={variant} steps={steps} stepIndex={stepIndex} onSeek={onSeek}
+              <LessonWorkspace visible={showLesson && !hidden} reaction={reaction} variant={variant} steps={steps} stepIndex={stepIndex} onSeek={onSeek}
                 api={lessonApi} onApiChange={onLessonApiChange} generator={{ ...generator, onOpenScene: (scene, t) => {
                   setExpanded(false);
                   generator.onOpenScene(scene, t);
@@ -110,7 +111,7 @@ export function RightPanel({ reaction, keyframes, snapshot, steps, stepIndex, va
           </SceneLoadBoundary>
         </div>
       )}
-      {!challenge && !showLesson && <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
+      {!hidden && !challenge && !showLesson && <div className="inspector-scroll" key="analysis-scroll" ref={contentRef}>
         <div className="mechanism-content">
           {step && (
             <section className="observation-card" data-kind={step.kind}>
