@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRightLeft, Atom, BookOpenCheck, Check, ChevronDown, ChevronRight, Crosshair, FileQuestion, Focus, ImageDown,
-  Layers3, Maximize2, Minimize2, PanelRightOpen, Presentation, RotateCcw,
+  FlaskConical, Layers3, Maximize2, Minimize2, PanelRightOpen, Presentation, RotateCcw,
 } from 'lucide-react';
 import { BottomControls } from './components/layout/BottomControls';
 import { RecordingNotes } from './components/layout/RecordingNotes';
@@ -33,6 +33,7 @@ import { concealClassroomAtomHints, prepareClassroomComparison, type CompleteTra
 import { prepareTrackingDiagrams } from './utils/trackingDiagram';
 import { TrackingDiagram } from './components/tracking/StructureTrackingDiagram';
 import type { TaskViewOptions } from './components/inquiry/ReactionTaskWorkspace';
+import type { WorkbenchDocument, WorkbenchSection } from './utils/workbenchDocument';
 
 const LAYERS = [
   { key: 'orbitals', label: '轨道' },
@@ -46,6 +47,12 @@ const ReactionPlayer = lazy(() =>
 const InquiryWorkspace = lazy(() => import('./components/inquiry/InquiryWorkspace'));
 const ReactionTaskWorkspace = lazy(() => import('./components/inquiry/ReactionTaskWorkspace'));
 const TrackingWorkspace = lazy(() => import('./components/tracking/TrackingWorkspace'));
+const ChemistryWorkbench = lazy(() => import('./components/workbench/ChemistryWorkbench'));
+
+function readWorkbenchSection(): WorkbenchSection | undefined {
+  const page = new URLSearchParams(window.location.search).get('workbench');
+  return page === 'equation' || page === 'amounts' || page === 'structure' || page === 'lesson' ? page : undefined;
+}
 
 function readInquiry(): InquiryId | null {
   const id = new URLSearchParams(window.location.search).get('inquiry');
@@ -61,6 +68,8 @@ function requestPageFullscreen() {
 }
 
 export const App = () => {
+  const [workbenchSection, setWorkbenchSection] = useState(readWorkbenchSection);
+  const [workbenchDocument, setWorkbenchDocument] = useState<WorkbenchDocument>();
   const [reaction, setReaction] = useState(DEFAULT_REACTION);
   const [reactionRequest, setReactionRequest] = useState<{ id: string; status: 'loading' | 'error' } | null>(null);
   const selectionVersion = useRef(0);
@@ -259,6 +268,9 @@ export const App = () => {
 
   useEffect(() => {
     function syncRoute() {
+      const nextWorkbench = readWorkbenchSection();
+      setWorkbenchSection(nextWorkbench);
+      if (nextWorkbench) setPlaying(false);
       const id = readInquiry();
       const recording = readInquiryRecording();
       const nextChallenge = getReactionChallenge(new URLSearchParams(window.location.search).get('challenge'));
@@ -709,6 +721,31 @@ export const App = () => {
     showToast(!canvas ? '3D 画布尚未就绪' : ok ? '已导出透明 PNG，可用于课件' : '图片导出失败，请重试。');
   }
 
+  function navigateWorkbench(section?: WorkbenchSection) {
+    const url = new URL(window.location.href);
+    if (section) url.searchParams.set('workbench', section);
+    else url.searchParams.delete('workbench');
+    if (url.href !== window.location.href) window.history.pushState(window.history.state, '', url);
+    ++trackingImportVersion.current;
+    setPlaying(false);
+    setSceneStatus('loading');
+    setWorkbenchSection(section);
+  }
+
+  if (workbenchSection) return (
+    <SceneLoadBoundary fallback={<main className="scene-load-state" role="alert">
+      <p>工作台载入失败。</p>
+      <button type="button" className="workspace-button" onClick={() => navigateWorkbench()}>返回分子反应课堂</button>
+    </main>}>
+      <Suspense fallback={<main className="scene-load-state"><SceneLoading /></main>}>
+        <ChemistryWorkbench section={workbenchSection} savedDocument={workbenchDocument}
+          contextEquation={variant?.equation ?? reaction.equation} contextCanOpenStructure={REACTION_IDS.includes(reaction.id)}
+          onDocumentChange={setWorkbenchDocument}
+          onNavigate={navigateWorkbench} onClose={() => navigateWorkbench()} />
+      </Suspense>
+    </SceneLoadBoundary>
+  );
+
   if (inquiry) return (
     <SceneLoadBoundary fallback={<main className="scene-load-state inquiry-entry-state" role="alert">
       <p>反应探究载入失败。</p>
@@ -790,6 +827,10 @@ export const App = () => {
           </div>
         ) : !taskSession && (
           <div className="header-actions">
+            {!challenge && <button className="workspace-button workbench-launch" type="button"
+              aria-label="化学工作台" onClick={() => navigateWorkbench('equation')}>
+              <FlaskConical size={16} aria-hidden="true" />工作台
+            </button>}
             {challenge ? <button ref={challengeTrigger} type="button" className="workspace-button challenge-launch"
               aria-label="反应预测挑战" aria-pressed={Boolean(challenge)} aria-controls="reaction-inspector"
               onClick={closeInspector}>
@@ -824,6 +865,9 @@ export const App = () => {
                 <Presentation size={16} /><span className="wide-label">课堂工具</span><span className="mobile-top-label">工具</span><ChevronDown size={13} className="wide-label" />
               </summary>
               <div className="tool-content">
+                <button className="tool-option mobile-entry" type="button" onClick={() => navigateWorkbench('equation')}>
+                  <FlaskConical size={17} aria-hidden="true" />化学工作台
+                </button>
                 <button className="tool-option" type="button" disabled={Boolean(reactionRequest) || steps.length < 2} onClick={openTask}>
                   <FileQuestion size={17} aria-hidden="true" />用当前反应出题
                 </button>

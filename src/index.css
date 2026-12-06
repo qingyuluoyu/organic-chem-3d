@@ -232,6 +232,9 @@ button, input, select { font: inherit; }
 .reaction-heading .reaction-status { margin: 5px 0 0; }
 .reaction-status button { margin-left: 4px; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
 .header-actions, .stage-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+@media (max-width: 1099px) {
+  .header-actions .workbench-launch { display: none; }
+}
 .lesson-launch[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }
 .challenge-launch { color: var(--accent-dark); }
 .challenge-launch[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: #c9daf7; }

@@ -83,7 +83,7 @@ function trackingSelection(value: unknown): TrackingSelection | undefined {
   }
 }
 
-function trackingView(value: unknown): TrackingView | undefined {
+export function trackingView(value: unknown): TrackingView | undefined {
   const input = record(value);
   if (!input || !isPathId(input.pathId) || !isFiniteNumber(input.t) || input.t < 0 || input.t > 1) return;
   const layers = record(input.layers);
