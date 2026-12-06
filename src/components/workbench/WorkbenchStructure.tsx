@@ -54,7 +54,7 @@ interface Props {
 
 export async function resolveWorkbenchStructure(equation: string, hints: WorkbenchStructureHints): Promise<StructureResult> {
   if (!equation.trim()) return { reason: 'empty' };
-  const reference = await findLessonReference(equation, DEFAULT_REACTION);
+  const reference = await findLessonReference(equation, DEFAULT_REACTION, undefined, { preserveEquationConditions: true });
   if (reference) {
     return {
       reaction: reference.reaction,

@@ -167,3 +167,28 @@
   .wb-tabs button { flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.3; color: #375772; }
   .wb-tabs button svg { width: 14px; height: 14px; }
 }
+
+.wb-photo { display: grid; gap: 8px; min-width: 0; }
+.wb-generated-lesson { min-width: 0; }
+.wb-linked-scene {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--wb-line);
+  border-radius: 10px;
+  background: #f4f8fc;
+}
+.wb-linked-scene h4 { font-size: 15px; color: var(--wb-accent); }
+.wb-lesson-frame {
+  position: relative;
+  height: clamp(210px, 33vw, 355px);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f2f6fb;
+}
+.wb-lesson-frame-fallback { display: grid; gap: 8px; }
+.wb-lesson-frame-fallback svg { width: 100%; max-height: 260px; }
+@media (max-width: 720px) {
+  .chem-workbench .lesson-settings-form input, .chem-workbench .wb-field textarea { font-size: 16px; }
+  .wb-photo .wb-button, .wb-generated-lesson .lesson-scene-step { min-height: 44px; }
+}

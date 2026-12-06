@@ -113,3 +113,44 @@ test('a description without a formula still shows an inquiry draft', () => {
   assert.match(render, /未识别到反应式/);
   assert.match(render, /3D 暂不可用/);
 });
+
+test('the workbench equation screen offers photo recognition and generation from the editable equation', async () => {
+  const { default: Workbench } = await vite.ssrLoadModule('/src/components/workbench/ChemistryWorkbench.tsx');
+  const render = renderToStaticMarkup(React.createElement(Workbench, {
+    section: 'equation',
+    contextEquation: '2H₂ + O₂ → 2H₂O',
+    contextCanOpenStructure: true,
+    api: null,
+    onApiChange() {},
+    onDocumentChange() {},
+    onNavigate() {},
+    onClose() {},
+  }));
+  assert.match(render, /上传反应式参考图/);
+  assert.match(render, /上传反应图片/);
+  assert.match(render, /生成教案/);
+  assert.match(render, /自定义 API/);
+});
+
+test('local lesson respects confirmed SMILES when building interactive endpoints', () => {
+  const input = { topic: 'C₃H₆O + H₂ → C₃H₈O', audience: '高中', minutes: 10 };
+  assert.equal(generation.createLocalLesson(input).scene, undefined);
+  const result = generation.createLocalLesson(input, undefined, {
+    structures: { reactants: ['CC(=O)C', ''], products: ['CC(O)C'] }, endpointsOnly: true,
+  });
+  assert.equal(result.scene?.reaction?.schematic, true);
+  assert.deepEqual(result.activities.map(activity => activity.t), [0, 1]);
+  assert.match(result.notes.join(' '), /手动补充的结构/);
+  assert.doesNotMatch(result.sceneMessage, /模型推定/);
+});
+
+
+test('workbench reference matching preserves a corrected catalyst and reversible arrow', async () => {
+  const options = { preserveEquationConditions: true };
+  const withCatalyst = await generation.findLessonReference('C6H6 + Br2 --(FeBr3)--> C6H5Br + HBr', DEFAULT_REACTION, undefined, options);
+  assert.equal(withCatalyst?.reaction.id, 'ch6-eas-benzene');
+  assert.equal(await generation.findLessonReference('C₆H₆ + Br₂ --(不使用催化剂)--> C₆H₅Br + HBr', DEFAULT_REACTION, undefined, options), undefined);
+  const forward = await generation.findLessonReference('CH3CH2Br + OH^- -> CH2=CH2 + H2O + Br^-', DEFAULT_REACTION, undefined, options);
+  assert.equal(forward?.reaction.id, 'ch8-e2');
+  assert.equal(await generation.findLessonReference('CH₃CH₂Br + OH⁻ ⇌ CH₂=CH₂ + H₂O + Br⁻', DEFAULT_REACTION, undefined, options), undefined);
+});

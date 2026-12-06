@@ -87,11 +87,24 @@ function topicKey(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 }
 
-export async function findLessonReference(topic: string, current: ReactionData, activeVariant?: ReactionVariant): Promise<LessonReference | undefined> {
-  const lines = topic.split('\n').map(equationKey);
-  const exact = authoredEquations.filter(entry => lines.includes(equationKey(entry.equation)));
+function conditionAwareEquationKey(value: string) {
+  const normalized = normalizeEquationNotation(value).replace(REACTION_ARROW, arrow => {
+    if (['->', '→', '⟶', '⇒'].includes(arrow)) return '→';
+    return arrow === '⇄' ? '⇌' : arrow;
+  });
+  return equationKey(normalized);
+}
+
+export async function findLessonReference(
+  topic: string, current: ReactionData, activeVariant?: ReactionVariant,
+  options?: { preserveEquationConditions?: boolean },
+): Promise<LessonReference | undefined> {
+  const strict = options?.preserveEquationConditions;
+  const key = strict ? conditionAwareEquationKey : equationKey;
+  const lines = topic.split('\n').map(key);
+  const exact = authoredEquations.filter(entry => lines.includes(key(entry.equation)));
   const equation = equationIn(topic);
-  const matches = exact.length || !equation ? exact : authoredEquations.filter(entry => formulaKey(entry.equation) === formulaKey(equation.text));
+  const matches = strict || exact.length || !equation ? exact : authoredEquations.filter(entry => formulaKey(entry.equation) === formulaKey(equation.text));
   const match = matches.length === 1 ? matches[0] : undefined;
   if (match) {
     const reaction = match.reactionId === current.id ? current : await loadReaction(match.reactionId);
@@ -99,7 +112,7 @@ export async function findLessonReference(topic: string, current: ReactionData, 
       : (reaction.id === current.id ? activeVariant : undefined) ?? reaction.variants?.[0];
     return { reaction, variant };
   }
-  if (equation || matches.length) return;
+  if (equation || matches.length || (strict && REACTION_ARROW.test(normalizeEquationNotation(topic)))) return;
 
   const normalized = topicKey(topic);
   const ids = new Set(catalog.filter(item => {
@@ -128,16 +141,20 @@ const SKETCH_GUIDANCE: Record<SketchFailure, string> = {
   same: '当前结构中没有可展示的键连变化。可更换反应式，或继续使用文字教案。',
 };
 
-function addSketch(lesson: GeneratedLesson, structures?: unknown): GeneratedLesson {
+function addSketch(lesson: GeneratedLesson, structures?: unknown, endpointsOnly = false): GeneratedLesson {
   if (lesson.scene) return lesson;
   if (!lesson.equation) return { ...lesson, sceneMessage: '补充配平的反应式，或用模型从明确的反应描述中提取反应式。' };
   const sketch = buildReactionSketch(lesson.equation, structures);
   if ('reason' in sketch) return { ...lesson, sceneMessage: SKETCH_GUIDANCE[sketch.reason] };
-  const steps = getTeachingSteps(sketch.reaction.keyframes ?? []);
+  const allSteps = getTeachingSteps(sketch.reaction.keyframes ?? []);
+  const steps = endpointsOnly ? allSteps.filter((_, index) => index === 0 || index === allSteps.length - 1) : allSteps;
   const inferredEquation = lesson.source === 'model' && !equationIn(lesson.input.topic);
   const notes = [...lesson.notes, '3D 画面展示两端结构和键连变化，坐标与原子对应为教学示意。'];
   if (inferredEquation) notes.push('反应式由模型根据描述推定，上课前请核对。');
-  if (sketch.suggestions.length) notes.push('模型推定的结构，请核对同分异构体和连接位置。' + sketch.suggestions.join('；'));
+  if (sketch.suggestions.length) {
+    const source = lesson.source === 'model' ? '模型推定的结构' : '手动补充的结构';
+    notes.push(source + '，请核对同分异构体和连接位置。' + sketch.suggestions.join('；'));
+  }
   const linked = lesson.source === 'model'
     ? steps.map((step, i) => ({ title: step.title, description: step.cue + (lesson.activities[i] ? ' ' + lesson.activities[i].description : ''), t: step.frame.t }))
     : steps.map(step => ({ title: step.title, description: step.cue, t: step.frame.t }));
@@ -146,12 +163,17 @@ function addSketch(lesson: GeneratedLesson, structures?: unknown): GeneratedLess
     title: lesson.source === 'equation' ? '反应式与 3D 键连变化' : lesson.title,
     activities: [...linked, ...(lesson.source === 'model' ? lesson.activities.slice(steps.length).map(activity => ({ ...activity, t: 1 })) : [])],
     scene: { reactionId: sketch.reaction.id, reaction: sketch.reaction },
-    sceneMessage: inferredEquation || sketch.suggestions.length ? '请先核对模型推定的反应式及结构。' : undefined,
+    sceneMessage: inferredEquation ? '请先核对模型推定的反应式及结构。'
+      : sketch.suggestions.length ? (lesson.source === 'model' ? '请先核对模型推定的结构。' : '请先核对手动补充的结构。')
+      : undefined,
     notes,
   };
 }
 
-export function createLocalLesson(input: LessonInput, reference?: LessonReference): GeneratedLesson {
+export function createLocalLesson(input: LessonInput, reference?: LessonReference, options?: {
+  structures?: unknown;
+  endpointsOnly?: boolean;
+}): GeneratedLesson {
   if (reference) {
     const { reaction, variant } = reference;
     const steps = getTeachingSteps(variant?.keyframes ?? reaction.keyframes ?? []);
@@ -184,7 +206,7 @@ export function createLocalLesson(input: LessonInput, reference?: LessonReferenc
         answer: '列出每种元素在两侧的总原子数，并比较两侧净电荷。需要配平时改动系数，保持各物种的化学式。'
       },
       notes: ['反应条件和机理需结合教材或实验资料核对。'],
-    });
+    }, options?.structures, options?.endpointsOnly);
     return named && lesson.scene ? { ...lesson, title: named.title } : lesson;
   }
 

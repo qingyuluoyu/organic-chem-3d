@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { ArrowUpRight, Clipboard, FlaskConical, ImagePlus, Maximize2, ScanText, Sparkles, X } from 'lucide-react';
 import type { ReactionData, ReactionVariant } from '../../types/reaction';
 import {
@@ -285,7 +285,7 @@ export function LessonGenerator({ reaction, variant, visible, activeTime, api, o
   );
 }
 
-function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdit, onOpenScene, onPresentScene }: {
+export function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdit, onOpenScene, onPresentScene, scenePreview }: {
   result: GeneratedLesson;
   heading: RefObject<HTMLHeadingElement>;
   copyStatus: string;
@@ -293,7 +293,8 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdi
   onCopy: () => void;
   onEdit: () => void;
   onOpenScene: (scene: LessonScene, t?: number) => void;
-  onPresentScene: LessonGenerationState['onPresentScene'];
+  onPresentScene?: LessonGenerationState['onPresentScene'];
+  scenePreview?: ReactNode;
 }) {
   const { input, scene } = result;
   const currentActivity = result.activities.findIndex(step => activeTime !== undefined && step.t === activeTime);
@@ -316,7 +317,7 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdi
             onOpenScene(scene);
             stepsHeading.current?.focus();
           }}>{scene.reaction ? '打开 3D 示意' : '打开 3D 剧本'}<ArrowUpRight size={13} /></button>}
-          {scene && <button className="lesson-text-button" type="button" onClick={event => onPresentScene(result, event.currentTarget)}>
+          {scene && onPresentScene && <button className="lesson-text-button" type="button" onClick={event => onPresentScene(result, event.currentTarget)}>
             <Maximize2 size={14} aria-hidden="true" />录演教案
           </button>}
           <button className="lesson-text-button" type="button" onClick={onEdit}>修改输入</button>
@@ -334,6 +335,7 @@ function GeneratedDraft({ result, heading, copyStatus, activeTime, onCopy, onEdi
       <section className="inspector-section lesson-section">
         <div className="lesson-section-heading"><h3 ref={stepsHeading} tabIndex={-1} className="lesson-result-title">教学过程</h3><small>{input.minutes - discussionMinutes * 2} 分钟</small></div>
         {scene && <p className="lesson-generator-note">点击步骤可切换 3D 画面。</p>}
+        {scenePreview}
         <ol className="lesson-generated-steps">
           {result.activities.map(({ title, description, t }, index) => (
             <li key={index}>

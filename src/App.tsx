@@ -740,6 +740,7 @@ export const App = () => {
       <Suspense fallback={<main className="scene-load-state"><SceneLoading /></main>}>
         <ChemistryWorkbench section={workbenchSection} savedDocument={workbenchDocument}
           contextEquation={variant?.equation ?? reaction.equation} contextCanOpenStructure={REACTION_IDS.includes(reaction.id)}
+          contextReaction={reaction} contextVariant={variant} api={lessonApi} onApiChange={setLessonApi}
           onDocumentChange={setWorkbenchDocument}
           onNavigate={navigateWorkbench} onClose={() => navigateWorkbench()} />
       </Suspense>

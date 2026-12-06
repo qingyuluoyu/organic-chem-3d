@@ -1,16 +1,23 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, ClipboardList, Download, FlaskConical, ImagePlus, Layers3, Maximize, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ClipboardList, Download, FlaskConical, ImagePlus, Layers3, Maximize, ScanText, Sparkles, Upload, X } from 'lucide-react';
 import {
   createWorkbenchDocument, MAX_WORKBENCH_EQUATION_LENGTH, MAX_WORKBENCH_FILE_BYTES, MAX_WORKBENCH_NOTE_LENGTH,
   parseWorkbenchDocument, serializeWorkbenchDocument, type WorkbenchDocument, type WorkbenchSection, type WorkbenchSide,
 } from '../../utils/workbenchDocument';
 import { calculateWorkbenchAmounts, formatWorkbenchSpecies, inspectWorkbenchEquation, suggestWorkbenchBalance, type WorkbenchEquation } from '../../utils/workbenchStoichiometry';
-import { IMAGE_ACCEPT, prepareLessonImage } from '../../utils/lessonImage';
+import { DEFAULT_REACTION } from '../../data/reactions';
+import type { ReactionData, ReactionVariant } from '../../types/reaction';
+import type { GeneratedLesson } from '../../utils/lessonGeneration';
+import { IMAGE_ACCEPT, prepareLessonImage, readLessonImage, type LessonImageWork } from '../../utils/lessonImage';
+import type { LessonApiConfig } from '../../utils/lessonModel';
+import { LessonApiSettings } from '../lesson/LessonApiSettings';
+import '../lesson/lesson.css';
 import { prepareClassroomComparison } from '../../utils/classroomComparison';
 import { TrackingDiagram } from '../tracking/StructureTrackingDiagram';
 import './chemistry-workbench.css';
 
 const Structure = lazy(() => import('./WorkbenchStructure'));
+const LessonPreview = lazy(() => import('./WorkbenchLessonPreview'));
 const DEFAULT_EQUATION = 'C₂H₄ + H₂ → C₂H₆';
 const SESSION_KEY = 'chemistry-workbench-session-v1';
 const IONIC_EQUATION = 'H⁺ + OH⁻ → H₂O';
@@ -27,6 +34,10 @@ interface Props {
   savedDocument?: WorkbenchDocument;
   contextEquation: string;
   contextCanOpenStructure: boolean;
+  contextReaction?: ReactionData;
+  contextVariant?: ReactionVariant;
+  api: LessonApiConfig | null;
+  onApiChange: (config: LessonApiConfig | null) => void;
   onDocumentChange: (record: WorkbenchDocument) => void;
   onNavigate: (page: WorkbenchSection) => void;
   onClose: () => void;
@@ -139,26 +150,40 @@ function downloadDocument(record: WorkbenchDocument) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ChemistryWorkbench({ section, savedDocument, contextEquation, contextCanOpenStructure, onDocumentChange, onNavigate, onClose }: Props) {
+export default function ChemistryWorkbench({
+  section, savedDocument, contextEquation, contextCanOpenStructure, contextReaction = DEFAULT_REACTION,
+  contextVariant, api, onApiChange, onDocumentChange, onNavigate, onClose,
+}: Props) {
   const [starter] = useState(restoreSession);
   const record = savedDocument ?? starter;
   const [draft, setDraft] = useState(record.equation);
   const [status, setStatus] = useState('');
   const [photo, setPhoto] = useState('');
+  const [imageWork, setImageWork] = useState<LessonImageWork>();
+  const [imageMessage, setImageMessage] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [apiFocus, setApiFocus] = useState(0);
+  const [generatedLesson, setGeneratedLesson] = useState<GeneratedLesson>();
+  const [generating, setGenerating] = useState(false);
   const [answerVisible, setAnswerVisible] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
   const handout = useRef<HTMLElement>(null);
   const [fullscreenHandout, setFullscreenHandout] = useState(false);
   const fileRequest = useRef(0);
   const photoRequest = useRef(0);
+  const recognition = useRef<AbortController>();
+  const generation = useRef(0);
+  const equationField = useRef<HTMLTextAreaElement>(null);
 
   const submitted = useMemo(() => inspectWorkbenchEquation(record.equation), [record.equation]);
   const inspected = useMemo(() => inspectWorkbenchEquation(draft), [draft]);
   const equation = submitted.atomsBalanced && submitted.chargeBalanced ? submitted.equation : undefined;
-  const validDraft = inspected.equation && inspected.atomsBalanced && inspected.chargeBalanced;
+  const oneLine = !/[\r\n]/.test(draft.trim());
+  const validDraft = oneLine && inspected.equation && inspected.atomsBalanced && inspected.chargeBalanced;
   const suggested = useMemo(() => inspected.equation && !validDraft ? suggestWorkbenchBalance(inspected.equation, draft) : undefined, [draft, inspected, validDraft]);
   const sameEquation = comparableEquation(draft) === comparableEquation(record.equation);
-  const canUseClassroomStructure = contextCanOpenStructure && comparableEquation(draft) === comparableEquation(contextEquation);
+  const canUseClassroomStructure = oneLine && contextCanOpenStructure && comparableEquation(draft) === comparableEquation(contextEquation);
+  const inputBusy = Boolean(imageWork) || generating;
   const activeSection = SECTIONS.find(item => item.id === section);
 
   useEffect(() => {
@@ -170,15 +195,45 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
   }, [record]);
 
   function applyEquation(structureOnly = false) {
-    if (!validDraft && !(structureOnly && canUseClassroomStructure)) return;
-    ++fileRequest.current;
+    if (inputBusy || (!validDraft && !(structureOnly && canUseClassroomStructure))) return;
     const nextEquation = structureOnly ? contextEquation.trim() : sameEquation ? record.equation : draft.trim();
-    if (nextEquation !== record.equation) {
-      onDocumentChange(nextEquation === DEFAULT_EQUATION ? initialDocument() : createWorkbenchDocument(nextEquation));
-    }
-    setDraft(nextEquation);
+    commitEquation(nextEquation);
     setStatus(structureOnly ? '已带入教材反应结构。' : '反应式已应用到工作台。');
     if (structureOnly) onNavigate('structure');
+  }
+
+  function commitEquation(nextEquation: string) {
+    ++fileRequest.current;
+    if (nextEquation !== record.equation) {
+      onDocumentChange(nextEquation === DEFAULT_EQUATION ? initialDocument() : createWorkbenchDocument(nextEquation));
+      setGeneratedLesson(undefined);
+    }
+    setDraft(nextEquation);
+  }
+
+  async function generateLesson() {
+    if (inputBusy || (!validDraft && !canUseClassroomStructure)) return;
+    const version = ++generation.current;
+    const nextEquation = sameEquation ? record.equation : draft.trim();
+    ++fileRequest.current;
+    setGenerating(true);
+    setStatus('');
+    try {
+      const { findLessonReference, createLocalLesson } = await import('../../utils/lessonGeneration');
+      const reference = await findLessonReference(nextEquation, contextReaction, contextVariant, { preserveEquationConditions: true });
+      const hints = sameEquation ? record.hints : undefined;
+      const result = createLocalLesson({ topic: nextEquation, audience: '高中', minutes: 10 }, reference, { structures: hints, endpointsOnly: true });
+      if (version !== generation.current) return;
+      commitEquation(nextEquation);
+      setGeneratedLesson(result);
+      setAnswerVisible(true);
+      onNavigate('lesson');
+      setStatus('教案已生成。');
+    } catch {
+      if (version === generation.current) setStatus('暂时无法生成教案，请重试。');
+    } finally {
+      if (version === generation.current) setGenerating(false);
+    }
   }
 
   async function openFile(file: File) {
@@ -187,6 +242,8 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
       setStatus('课件文件过大。');
       return;
     }
+    ++generation.current;
+    setGenerating(false);
     try {
       const opened = parseWorkbenchDocument(await file.text());
       if (request !== fileRequest.current) return;
@@ -196,8 +253,8 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
       }
       onDocumentChange(opened);
       setDraft(opened.equation);
-      ++photoRequest.current;
-      setPhoto('');
+      clearPhoto();
+      setGeneratedLesson(undefined);
       setAnswerVisible(true);
       onNavigate('lesson');
       setStatus('课件已打开。');
@@ -206,21 +263,67 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
     }
   }
 
+  function clearPhoto() {
+    ++photoRequest.current;
+    const controller = recognition.current;
+    recognition.current = undefined;
+    controller?.abort();
+    setPhoto('');
+    setImageWork(undefined);
+    setImageMessage('');
+    setImageError('');
+  }
+
   async function openPhoto(file: File) {
-    const request = ++photoRequest.current;
+    clearPhoto();
+    const request = photoRequest.current;
+    setImageWork('loading');
     try {
       const prepared = await prepareLessonImage(file);
-      if (request !== photoRequest.current) return;
-      setPhoto(prepared);
-      setStatus('请对照图片把方程式录入输入框。');
+      if (request === photoRequest.current) setPhoto(prepared);
     } catch (error) {
-      if (request === photoRequest.current) setStatus(error instanceof Error ? error.message : '图片读取失败。');
+      if (request === photoRequest.current) setImageError(error instanceof Error ? error.message : '图片读取失败。');
+    } finally {
+      if (request === photoRequest.current) setImageWork(undefined);
+    }
+  }
+
+  async function recognizePhoto() {
+    if (!api || !photo || inputBusy || recognition.current) return;
+    const controller = new AbortController();
+    recognition.current = controller;
+    setImageWork('reading');
+    setImageMessage('');
+    setImageError('');
+    const timeout = window.setTimeout(() => controller.abort(), 30_000);
+    try {
+      const { transcription, review } = await readLessonImage(api, photo, controller.signal);
+      if (recognition.current !== controller) return;
+      setDraft(transcription);
+      setImageMessage(['已填入输入框。请对照原图核对下标、系数和电荷。',
+        transcription.includes('\n') && '请保留本次要讲的一条方程式。', review].filter(Boolean).join(' '));
+      requestAnimationFrame(() => equationField.current?.focus());
+    } catch (error) {
+      if (recognition.current !== controller) return;
+      setImageError(controller.signal.aborted ? '图片识别超时，请重试。'
+        : error instanceof TypeError ? '无法连接识图接口，请核对地址，或对照图片手动录入。'
+        : error instanceof Error ? error.message : '图片识别失败。');
+    } finally {
+      window.clearTimeout(timeout);
+      if (recognition.current === controller) {
+        recognition.current = undefined;
+        setImageWork(undefined);
+      }
     }
   }
 
   useEffect(() => () => {
     ++fileRequest.current;
     ++photoRequest.current;
+    ++generation.current;
+    const controller = recognition.current;
+    recognition.current = undefined;
+    controller?.abort();
   }, []);
 
   function updateQuantity(index: number, raw: string) {
@@ -288,34 +391,56 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
             <h1>核对反应式</h1>
             <div className="wb-equation-layout">
               <div className="wb-card">
-                <label className="wb-field">反应式<textarea value={draft} maxLength={MAX_WORKBENCH_EQUATION_LENGTH}
+                <label className="wb-field">反应式<textarea ref={equationField} value={draft} maxLength={MAX_WORKBENCH_EQUATION_LENGTH}
+                  disabled={inputBusy} aria-describedby={imageMessage ? 'wb-image-feedback' : undefined}
                   onChange={event => { setDraft(event.target.value); setStatus(''); }} rows={3} placeholder="例如 C₂H₄ + H₂ → C₂H₆" /></label>
                 <div className="wb-samples">
-                  <button type="button" onClick={() => setDraft(DEFAULT_EQUATION)}>乙烯加氢</button>
-                  <button type="button" onClick={() => setDraft(IONIC_EQUATION)}>酸碱中和</button>
-                  <button type="button" onClick={() => setDraft(contextEquation.slice(0, MAX_WORKBENCH_EQUATION_LENGTH))}>带入当前课堂反应</button>
+                  <button type="button" disabled={inputBusy} onClick={() => setDraft(DEFAULT_EQUATION)}>乙烯加氢</button>
+                  <button type="button" disabled={inputBusy} onClick={() => setDraft(IONIC_EQUATION)}>酸碱中和</button>
+                  <button type="button" disabled={inputBusy} onClick={() => setDraft(contextEquation.slice(0, MAX_WORKBENCH_EQUATION_LENGTH))}>带入当前课堂反应</button>
                 </div>
                 <div className="wb-actions">
-                  <button className="wb-button wb-primary" type="button" disabled={!validDraft} onClick={() => applyEquation()}>应用反应式</button>
-                  {!validDraft && canUseClassroomStructure && <button className="wb-button" type="button"
+                  <button className="wb-button wb-primary" type="button" disabled={!validDraft || inputBusy} onClick={() => applyEquation()}>应用反应式</button>
+                  {!validDraft && canUseClassroomStructure && <button className="wb-button" type="button" disabled={inputBusy}
                     onClick={() => applyEquation(true)}>使用课堂结构</button>}
-                  <label className="wb-button wb-photo-input"><ImagePlus size={16} />参考图片
-                    <input type="file" accept={IMAGE_ACCEPT} aria-label="上传反应式参考图" onChange={event => {
+                  <label className="wb-button wb-photo-input"><ImagePlus size={16} />{photo ? '更换反应图片' : '上传反应图片'}
+                    <input type="file" accept={IMAGE_ACCEPT} aria-label="上传反应式参考图" disabled={generating} onChange={event => {
                       const file = event.currentTarget.files?.[0];
                       event.currentTarget.value = '';
                       if (file) void openPhoto(file);
                     }} />
                   </label>
+                  <button className={imageMessage ? 'wb-button wb-primary' : 'wb-button'} type="button" disabled={inputBusy || (!validDraft && !canUseClassroomStructure)}
+                    onClick={() => void generateLesson()}><Sparkles size={16} />{generating ? '正在生成教案…' : '生成教案'}</button>
                   {draft.trim() === record.equation && equation && <button className="wb-button" type="button"
                     onClick={() => onNavigate('amounts')}>进入用量实验<ArrowRight size={15} /></button>}
                 </div>
                 {!sameEquation && (record.amountViews.A || record.amountViews.B || record.structureViews.A || record.structureViews.B) &&
                   <p className="wb-note">应用新反应式会开始一份新记录。当前课件可在课件页下载。</p>}
-                {photo && <img className="wb-reference-photo" src={photo} alt="用于手动抄录方程式的参考图" />}
+                {!oneLine && <p className="wb-note">每次生成一条反应的教案，请先保留其中一条方程式。</p>}
+                {photo && <div className="wb-photo">
+                  <img className="wb-reference-photo" src={photo} alt="待核对的化学反应原图" />
+                  <div className="wb-actions">
+                    {api
+                      ? <button className="wb-button wb-primary" type="button" disabled={inputBusy} onClick={() => void recognizePhoto()}>
+                        <ScanText size={16} />识别到输入框</button>
+                      : <button className="wb-button" type="button" onClick={() => setApiFocus(count => count + 1)}>
+                        <ScanText size={16} />配置识图接口</button>}
+                    <button className="wb-button" type="button" onClick={clearPhoto}><X size={16} />移除图片</button>
+                  </div>
+                  <p className="wb-note">{api ? '点击识别会把图片发送到已配置的接口。' : '配置支持图片的 API，也可以对照原图手动录入。'}</p>
+                </div>}
+                {(imageWork || imageMessage) && <p className="wb-note" role="status" id="wb-image-feedback">
+                  {imageWork === 'loading' ? '正在打开图片…' : imageWork === 'reading' ? '正在识别图片…' : imageMessage}
+                </p>}
+                {imageError && <p className="lesson-api-error" role="alert">{imageError}</p>}
+                <LessonApiSettings api={api} onChange={config => { onApiChange(config); setImageError(''); }}
+                  disabled={inputBusy} focusRequest={apiFocus}
+                  action="配置兼容 Chat Completions 的视觉模型。图片只在点击识别时发送，教案在本地生成。" />
               </div>
               <section className="wb-card" aria-label="守恒核对">
                 <h2>守恒核对</h2>
-                {inspected.equation ? <>
+                {oneLine && inspected.equation ? <>
                   <table className="wb-table">
                     <thead><tr><th>项目</th><th>反应物</th><th>产物</th></tr></thead>
                     <tbody>
@@ -327,7 +452,7 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
                     </tbody>
                   </table>
                   <p className="wb-check" data-ok={Boolean(validDraft)}>{validDraft ? '原子数与净电荷守恒' : '请检查两侧系数与电荷'}</p>
-                  {suggested && <button className="wb-button" type="button" onClick={() => setDraft(suggested)}>采用配平建议</button>}
+                  {suggested && <button className="wb-button" type="button" disabled={inputBusy} onClick={() => setDraft(suggested)}>采用配平建议</button>}
                 </> : <p className="wb-note">请给出反应物和产物，用箭头连接两侧。</p>}
               </section>
             </div>
@@ -398,6 +523,12 @@ export default function ChemistryWorkbench({ section, savedDocument, contextEqua
                 }}><Download size={16} />下载课件</button>
               </div>
             </div>
+            {answerVisible && generatedLesson && <Suspense fallback={<p role="status">正在打开教案…</p>}>
+              <LessonPreview key={generatedLesson.input.topic} lesson={generatedLesson} onEditStructure={() => onNavigate('structure')} onEdit={() => {
+                onNavigate('equation');
+                requestAnimationFrame(() => equationField.current?.focus());
+              }} />
+            </Suspense>}
             {answerVisible && <div className="wb-card wb-lesson-fields">
               {([
                 ['conditions', '条件与假设'], ['observation', '观察与讲解'], ['source', '资料来源'], ['question', '练习题'],
